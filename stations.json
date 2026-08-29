@@ -1,0 +1,709 @@
+{
+  "stations": {
+    "ABD": {
+      "name": "Ambli Road",
+      "platforms": 1,
+      "district": "Ahmedabad"
+    },
+    "ACND": {
+      "name": "Acharya Narendra Dev Nagar",
+      "platforms": 2,
+      "district": "Ayodhya"
+    },
+    "ADB": {
+      "name": "Adilabad",
+      "platforms": 3,
+      "district": "Adilabad"
+    },
+    "ADI": {
+      "name": "Ahmedabad Jn",
+      "platforms": 12,
+      "district": "Ahmedabad"
+    },
+    "AF": {
+      "name": "Agra Fort",
+      "platforms": 3,
+      "district": "Agra"
+    },
+    "AGC": {
+      "name": "Agra Cantt",
+      "platforms": 6,
+      "district": "Agra"
+    },
+    "AH": {
+      "name": "Achhnera Jn",
+      "platforms": 3,
+      "district": "Agra"
+    },
+    "AII": {
+      "name": "Ajmer Jn",
+      "platforms": 5,
+      "district": "Ajmer"
+    },
+    "AK": {
+      "name": "Akola Jn",
+      "platforms": 7,
+      "district": "Akola"
+    },
+    "ALJN": {
+      "name": "Aligarh Jn",
+      "platforms": 7,
+      "district": "Aligarh"
+    },
+    "ALLP": {
+      "name": "Alleppey",
+      "platforms": 3,
+      "district": "Alappuzha"
+    },
+    "ALU": {
+      "name": "Ariyalur",
+      "platforms": 2,
+      "district": "Ariyalur"
+    },
+    "AME": {
+      "name": "Amethi",
+      "platforms": 2,
+      "district": "Amethi"
+    },
+    "AMH": {
+      "name": "Azamgarh",
+      "platforms": 2,
+      "district": "Azamgarh"
+    },
+    "AMI": {
+      "name": "Amravati",
+      "platforms": 4,
+      "district": "Amravati"
+    },
+    "AMPA": {
+      "name": "Ambalapuzha",
+      "platforms": 1,
+      "district": "Alappuzha"
+    },
+    "AMRO": {
+      "name": "Amroha",
+      "platforms": 3,
+      "district": "Amroha"
+    },
+    "ANG": {
+      "name": "Ahmednagar",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "ANGL": {
+      "name": "Angul",
+      "platforms": 2,
+      "district": "Angul"
+    },
+    "ANND": {
+      "name": "Anand Jn",
+      "platforms": 6,
+      "district": "Anand"
+    },
+    "APR": {
+      "name": "Anuppur Jn",
+      "platforms": 4,
+      "district": "Anuppur"
+    },
+    "ARQ": {
+      "name": "Arariya Court",
+      "platforms": 0,
+      "district": "Araria"
+    },
+    "ASKN": {
+      "name": "Ashok Nagar",
+      "platforms": 2,
+      "district": "Ashoknagar"
+    },
+    "ASR": {
+      "name": "Amritsar Jn",
+      "platforms": 6,
+      "district": "Amritsar"
+    },
+    "ATP": {
+      "name": "Anantapur",
+      "platforms": 2,
+      "district": "Anantapur"
+    },
+    "ATT": {
+      "name": "Atari",
+      "platforms": 3,
+      "district": "Amritsar"
+    },
+    "AWB": {
+      "name": "Aurangabad",
+      "platforms": 5,
+      "district": "Aurangabad"
+    },
+    "AWR": {
+      "name": "Alwar",
+      "platforms": 2,
+      "district": "Alwar"
+    },
+    "AY": {
+      "name": "Ayodhya",
+      "platforms": 3,
+      "district": "Ayodhya"
+    },
+    "BAMR": {
+      "name": "Bamur",
+      "platforms": 1,
+      "district": "Angul"
+    },
+    "BAP": {
+      "name": "Belapur",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "BATL": {
+      "name": "Baihatola",
+      "platforms": 2,
+      "district": "Anuppur"
+    },
+    "BD": {
+      "name": "Badnera Jn",
+      "platforms": 4,
+      "district": "Amravati"
+    },
+    "BEAS": {
+      "name": "Beas",
+      "platforms": 2,
+      "district": "Amritsar"
+    },
+    "BER": {
+      "name": "Beawar",
+      "platforms": 2,
+      "district": "Ajmer"
+    },
+    "BGVN": {
+      "name": "Bhigwan",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "BJD": {
+      "name": "Barejadi",
+      "platforms": 3,
+      "district": "Ahmedabad"
+    },
+    "BJNR": {
+      "name": "Bijainagar",
+      "platforms": 2,
+      "district": "Ajmer"
+    },
+    "BJRI": {
+      "name": "Bijuri",
+      "platforms": 2,
+      "district": "Anuppur"
+    },
+    "BONA": {
+      "name": "Boinda",
+      "platforms": 2,
+      "district": "Angul"
+    },
+    "BPKH": {
+      "name": "Budha Pushkar",
+      "platforms": 0,
+      "district": "Ajmer"
+    },
+    "BWI": {
+      "name": "Bilwai",
+      "platforms": 1,
+      "district": "Azamgarh"
+    },
+    "CLDY": {
+      "name": "Chandlodiya",
+      "platforms": 0,
+      "district": "Ahmedabad"
+    },
+    "CLF": {
+      "name": "Chhulha",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "CND": {
+      "name": "Chandur",
+      "platforms": 2,
+      "district": "Amravati"
+    },
+    "CNDB": {
+      "name": "Chandur Bazar",
+      "platforms": 0,
+      "district": "Amravati"
+    },
+    "CNGR": {
+      "name": "Chengannur",
+      "platforms": 3,
+      "district": "Alappuzha"
+    },
+    "CYN": {
+      "name": "Cheriyanad",
+      "platforms": 2,
+      "district": "Alappuzha"
+    },
+    "DMM": {
+      "name": "Dharmavaram Jn",
+      "platforms": 5,
+      "district": "Anantapur"
+    },
+    "DMN": {
+      "name": "Dhamangaon",
+      "platforms": 2,
+      "district": "Amravati"
+    },
+    "DRSN": {
+      "name": "Dhurwasin",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "FBG": {
+      "name": "Forbesganj",
+      "platforms": 5,
+      "district": "Araria"
+    },
+    "FD": {
+      "name": "Faizabad Jn",
+      "platforms": 5,
+      "district": "Ayodhya"
+    },
+    "FLK": {
+      "name": "Falakata",
+      "platforms": 3,
+      "district": "Alipurduar"
+    },
+    "FTG": {
+      "name": "Fursatganj",
+      "platforms": 2,
+      "district": "Amethi"
+    },
+    "FTS": {
+      "name": "Fatehpur Sikri",
+      "platforms": 2,
+      "district": "Agra"
+    },
+    "GGJ": {
+      "name": "Goshainganj",
+      "platforms": 2,
+      "district": "Ayodhya"
+    },
+    "GJL": {
+      "name": "Gajraula Jn",
+      "platforms": 4,
+      "district": "Amroha"
+    },
+    "GNG": {
+      "name": "Gauriganj",
+      "platforms": 2,
+      "district": "Amethi"
+    },
+    "GTL": {
+      "name": "Guntakal Jn",
+      "platforms": 6,
+      "district": "Anantapur"
+    },
+    "GVB": {
+      "name": "Guneru Bamori",
+      "platforms": 2,
+      "district": "Ashoknagar"
+    },
+    "GY": {
+      "name": "Gooty Jn",
+      "platforms": 2,
+      "district": "Anantapur"
+    },
+    "HAD": {
+      "name": "Harippad",
+      "platforms": 2,
+      "district": "Alappuzha"
+    },
+    "HOJ": {
+      "name": "Hamitonganj",
+      "platforms": 1,
+      "district": "Alipurduar"
+    },
+    "HRV": {
+      "name": "Harrad",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "HSA": {
+      "name": "Hasimara",
+      "platforms": 3,
+      "district": "Alipurduar"
+    },
+    "HSI": {
+      "name": "Harsauli",
+      "platforms": 2,
+      "district": "Alwar"
+    },
+    "HUP": {
+      "name": "Hindupur",
+      "platforms": 4,
+      "district": "Anantapur"
+    },
+    "IDH": {
+      "name": "Idgah Agra Jn",
+      "platforms": 3,
+      "district": "Agra"
+    },
+    "JBN": {
+      "name": "Jogbani",
+      "platforms": 2,
+      "district": "Araria"
+    },
+    "JNL": {
+      "name": "Jandiala",
+      "platforms": 2,
+      "district": "Amritsar"
+    },
+    "JTI": {
+      "name": "Jaithari",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "KAMG": {
+      "name": "Kamakhyaguri",
+      "platforms": 3,
+      "district": "Alipurduar"
+    },
+    "KCJ": {
+      "name": "Kasimpur",
+      "platforms": 1,
+      "district": "Amethi"
+    },
+    "KL": {
+      "name": "Kherli",
+      "platforms": 1,
+      "district": "Alwar"
+    },
+    "KLB": {
+      "name": "Kiraoli",
+      "platforms": 1,
+      "district": "Agra"
+    },
+    "KPG": {
+      "name": "Kopargaon",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "KRH": {
+      "name": "Khairthal",
+      "platforms": 2,
+      "district": "Alwar"
+    },
+    "KRND": {
+      "name": "Khorason Road",
+      "platforms": 2,
+      "district": "Azamgarh"
+    },
+    "KRY": {
+      "name": "Kadiri",
+      "platforms": 3,
+      "district": "Anantapur"
+    },
+    "KSG": {
+      "name": "Kishangarh",
+      "platforms": 3,
+      "district": "Alwar"
+    },
+    "KTMA": {
+      "name": "Kotma",
+      "platforms": 3,
+      "district": "Anuppur"
+    },
+    "KYJ": {
+      "name": "Kayankulam Jn",
+      "platforms": 5,
+      "district": "Alappuzha"
+    },
+    "LMO": {
+      "name": "Liliya Mota",
+      "platforms": 0,
+      "district": "Amreli"
+    },
+    "LSR": {
+      "name": "Lasur",
+      "platforms": 2,
+      "district": "Aurangabad"
+    },
+    "MAKM": {
+      "name": "Mararikulam",
+      "platforms": 1,
+      "district": "Alappuzha"
+    },
+    "MAN": {
+      "name": "Mani Nagar",
+      "platforms": 2,
+      "district": "Ahmedabad"
+    },
+    "MDJN": {
+      "name": "Madar Jn",
+      "platforms": 0,
+      "district": "Ajmer"
+    },
+    "MFKA": {
+      "name": "Musafir Khana",
+      "platforms": 3,
+      "district": "Amethi"
+    },
+    "MFL": {
+      "name": "Misrauli",
+      "platforms": 1,
+      "district": "Amethi"
+    },
+    "MGB": {
+      "name": "Mudigubba",
+      "platforms": 2,
+      "district": "Anantapur"
+    },
+    "MKH": {
+      "name": "Malakhera",
+      "platforms": 1,
+      "district": "Alwar"
+    },
+    "MKWI": {
+      "name": "Makadwali",
+      "platforms": 0,
+      "district": "Ajmer"
+    },
+    "MLPR": {
+      "name": "Malipur",
+      "platforms": 2,
+      "district": "Ambedkar Nagar"
+    },
+    "MNDR": {
+      "name": "Mandi Dhanaura",
+      "platforms": 1,
+      "district": "Amroha"
+    },
+    "MNV": {
+      "name": "Mungaoli",
+      "platforms": 2,
+      "district": "Ashoknagar"
+    },
+    "MRSH": {
+      "name": "Morshi",
+      "platforms": 0,
+      "district": "Amravati"
+    },
+    "MVLK": {
+      "name": "Mavelikara",
+      "platforms": 3,
+      "district": "Alappuzha"
+    },
+    "MZH": {
+      "name": "Mauhari",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "MZR": {
+      "name": "Murtajapur",
+      "platforms": 3,
+      "district": "Akola"
+    },
+    "NAVI": {
+      "name": "Navi Amravati",
+      "platforms": 0,
+      "district": "Amravati"
+    },
+    "NIQ": {
+      "name": "Nigaura",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "NSD": {
+      "name": "Nasirabad",
+      "platforms": 2,
+      "district": "Ajmer"
+    },
+    "ORR": {
+      "name": "Orr",
+      "platforms": 2,
+      "district": "Ashoknagar"
+    },
+    "PB": {
+      "name": "Puntamba",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "PHD": {
+      "name": "Phaphund",
+      "platforms": 4,
+      "district": "Auraiya"
+    },
+    "PIA": {
+      "name": "Pipraigaon",
+      "platforms": 3,
+      "district": "Ashoknagar"
+    },
+    "PKD": {
+      "name": "Penukonda",
+      "platforms": 2,
+      "district": "Anantapur"
+    },
+    "PUHT": {
+      "name": "Pushkar Terminus",
+      "platforms": 0,
+      "district": "Ajmer"
+    },
+    "PVR": {
+      "name": "Pandharpur",
+      "platforms": 3,
+      "district": "Aurangabad"
+    },
+    "RAA": {
+      "name": "Barara",
+      "platforms": 3,
+      "district": "Ambala"
+    },
+    "RDL": {
+      "name": "Rudauli",
+      "platforms": 2,
+      "district": "Ayodhya"
+    },
+    "RECH": {
+      "name": "Rechni Road",
+      "platforms": 2,
+      "district": "Adilabad"
+    },
+    "RGO": {
+      "name": "Rotegaon",
+      "platforms": 2,
+      "district": "Aurangabad"
+    },
+    "RKM": {
+      "name": "Raja Ki Mandi",
+      "platforms": 4,
+      "district": "Agra"
+    },
+    "RLA": {
+      "name": "Rajula Jn",
+      "platforms": 0,
+      "district": "Amreli"
+    },
+    "RLO": {
+      "name": "Rayalcheruvu",
+      "platforms": 2,
+      "district": "Anantapur"
+    },
+    "SAA": {
+      "name": "Sathiaon",
+      "platforms": 1,
+      "district": "Azamgarh"
+    },
+    "SAU": {
+      "name": "Sanand",
+      "platforms": 0,
+      "district": "Ahmedabad"
+    },
+    "SBI": {
+      "name": "Sabarmati Jn",
+      "platforms": 3,
+      "district": "Ahmedabad"
+    },
+    "SBIB": {
+      "name": "Sabarmati Bg",
+      "platforms": null,
+      "district": "Ahmedabad"
+    },
+    "SBT": {
+      "name": "Sabarmati Jn",
+      "platforms": 3,
+      "district": "Ahmedabad"
+    },
+    "SHDR": {
+      "name": "Shadhoragaon",
+      "platforms": 0,
+      "district": "Ashoknagar"
+    },
+    "SLW": {
+      "name": "Sohwal",
+      "platforms": 2,
+      "district": "Ayodhya"
+    },
+    "SMZ": {
+      "name": "Sarai Mir",
+      "platforms": 2,
+      "district": "Azamgarh"
+    },
+    "SNSI": {
+      "name": "Sainagar Shirdi",
+      "platforms": 2,
+      "district": "Ahmednagar"
+    },
+    "SRTL": {
+      "name": "Shertalai",
+      "platforms": 3,
+      "district": "Alappuzha"
+    },
+    "SSD": {
+      "name": "Shamsabad",
+      "platforms": 0,
+      "district": "Agra"
+    },
+    "SSPN": {
+      "name": "Satya Sai P Nilayam",
+      "platforms": 4,
+      "district": "Anantapur"
+    },
+    "SVKD": {
+      "name": "Savar Kundla",
+      "platforms": 0,
+      "district": "Amreli"
+    },
+    "TLHD": {
+      "name": "Talcher Road",
+      "platforms": 3,
+      "district": "Angul"
+    },
+    "TLHR": {
+      "name": "Talcher",
+      "platforms": 3,
+      "district": "Angul"
+    },
+    "TU": {
+      "name": "Tadipatri",
+      "platforms": 3,
+      "district": "Anantapur"
+    },
+    "TUVR": {
+      "name": "Turavur",
+      "platforms": 2,
+      "district": "Alappuzha"
+    },
+    "ULD": {
+      "name": "Achalda",
+      "platforms": 3,
+      "district": "Auraiya"
+    },
+    "UMB": {
+      "name": "Ambala Cant Jn",
+      "platforms": 7,
+      "district": "Ambala"
+    },
+    "VDA": {
+      "name": "Vasad Jn",
+      "platforms": 3,
+      "district": "Anand"
+    },
+    "VG": {
+      "name": "Viramgam Jn",
+      "platforms": 5,
+      "district": "Ahmedabad"
+    },
+    "VKA": {
+      "name": "Verka Jn",
+      "platforms": 2,
+      "district": "Amritsar"
+    },
+    "VKR": {
+      "name": "Venkatnagra",
+      "platforms": 0,
+      "district": "Anuppur"
+    },
+    "WOC": {
+      "name": "Warud Orange City",
+      "platforms": 0,
+      "district": "Amravati"
+    }
+  }
+}

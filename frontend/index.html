@@ -1,0 +1,2171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section Control · Decision Support</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --bg:#f3eee7; --panel:#fbf8f3; --panel-2:#eee7dd; --line:#cfc5b8;
+  --ink:#2b2724; --ink-dim:#665e57; --ink-faint:#8a8178;
+  --accent:#6f1d2b; --ok:#49634d; --warn:#8a651e; --bad:#7b2737; --held:#6f4b5b;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:13px/1.45 "Times New Roman",Times,serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:6px;padding:6px 11px;transition:.12s}
+button:hover:not(:disabled){border-color:var(--accent);color:#6f1d2b}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#6f1d2b;border-color:#541520;color:#fffaf7}
+button.primary:hover{background:#84263a}
+button.ok{background:#f0f3ee;border-color:#8d9a8f;color:#334838}
+button.bad{background:#f3e7e8;border-color:#9b5a64;color:#6f1d2b}
+input,select{background:#fffdf9;border:1px solid var(--line);border-radius:6px;
+  padding:6px 9px;outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+.mono{font-family:var(--mono)}
+
+#app{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+
+/* ---------- top bar ---------- */
+#top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:var(--panel);
+  border-bottom:1px solid var(--line);flex-wrap:wrap}
+#clock{font-family:var(--mono);font-size:26px;font-weight:600;letter-spacing:1px;
+  color:#fff;line-height:1}
+#clock small{display:block;font-size:10px;letter-spacing:2px;color:var(--ink-faint);
+  font-weight:400;margin-top:2px}
+#realclock{font-family:var(--mono);font-size:15px;font-weight:500;
+  color:var(--ink-dim);line-height:1;letter-spacing:.5px;padding-top:5px}
+#realclock small{display:block;font-size:9px;letter-spacing:1.6px;
+  color:var(--ink-faint);font-weight:400;margin-top:3px}
+#realclock.drift{color:var(--warn)}
+.sep{width:1px;height:34px;background:var(--line)}
+.corridor{display:flex;align-items:center;gap:6px;position:relative}
+.corridor input{width:150px}
+.arrow{color:var(--ink-faint)}
+.ac{position:absolute;top:34px;left:0;z-index:1200;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:8px;min-width:260px;max-height:260px;
+  overflow:auto;box-shadow:0 12px 30px #0009;display:none}
+.ac.show{display:block}
+.ac div{padding:7px 10px;border-bottom:1px solid #1e2b36;cursor:pointer}
+.ac div:hover,.ac div.sel{background:#1d2d3a}
+.ac b{color:var(--accent);font-family:var(--mono)}
+.ac span{color:var(--ink-faint);font-size:11px}
+/* speed entry */
+#speedBox{display:inline-flex;align-items:center;gap:4px;background:#0d151c;
+  border:1px solid var(--line);border-radius:6px;padding:0 8px 0 2px}
+#speedBox:focus-within{border-color:var(--accent)}
+#speedBox input{width:52px;border:0;background:none;text-align:right;
+  font-family:var(--mono);padding:6px 2px}
+#speedBox input::-webkit-outer-spin-button,
+#speedBox input::-webkit-inner-spin-button{opacity:.35}
+#speedBox span{color:var(--ink-faint);font-family:var(--mono);font-size:12px}
+#speedBox.bad{border-color:var(--bad)}
+
+/* right panel: every read-out, none of the controls */
+#right{background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;padding:10px;overflow:auto;
+  min-height:0}
+#body.rcollapsed #right{border-left:0;padding:0}
+#kpis{display:flex;flex-direction:column;gap:8px}
+#rightBtn{margin-left:auto;width:34px;height:34px;padding:0;flex:0 0 auto}
+#rightBtn .chev{display:block;font-size:17px;line-height:1;
+  transition:transform .18s}
+#rightBtn.closed .chev{transform:rotate(180deg)}
+
+/* hamburger */
+#menuBtn{position:relative;display:flex;align-items:center;justify-content:center;
+  width:38px;height:38px;padding:0;flex:0 0 auto}
+#menuBtn .bars{display:flex;flex-direction:column;gap:3.5px;width:16px}
+#menuBtn .bars i{display:block;height:2px;background:var(--ink);border-radius:1px;
+  transition:transform .18s,opacity .18s}
+#menuBtn:hover .bars i{background:#fff}
+#menuBtn.closed .bars i:nth-child(1){transform:translateY(5.5px) rotate(45deg)}
+#menuBtn.closed .bars i:nth-child(2){opacity:0}
+#menuBtn.closed .bars i:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
+#menuBtn .badge{position:absolute;top:-5px;right:-5px;min-width:16px;padding:0 4px;
+  border-radius:9px;background:var(--bad);color:#fff;font-size:10px;
+  font-family:var(--mono);line-height:16px}
+.chip{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;
+  padding:7px 10px;display:flex;flex-direction:column-reverse;gap:2px}
+.chip b{font-family:var(--mono);font-size:19px;color:#fff;line-height:1.1}
+.chip span{font-size:9.5px;letter-spacing:.9px;color:var(--ink-faint);
+  text-transform:uppercase}
+.chip.good b{color:var(--ok)} .chip.warn b{color:var(--warn)} .chip.bad b{color:var(--bad)}
+#status{display:flex;align-items:center;gap:7px;font-size:11.5px;
+  color:var(--ink-dim);padding:3px 2px 5px;border-bottom:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
+.dot.live{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:pulse 2s infinite}
+.dot.warn{background:var(--warn)} .dot.err{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- body ---------- */
+#body{display:grid;grid-template-columns:376px 1fr 210px;min-height:0;
+  transition:grid-template-columns .2s ease}
+#body.collapsed{grid-template-columns:0 1fr 210px}
+#body.rcollapsed{grid-template-columns:376px 1fr 0}
+#body.collapsed.rcollapsed{grid-template-columns:0 1fr 0}
+#right{overflow-x:hidden}
+#side{background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#body.collapsed #side{border-right:0}
+#tabs{display:flex;border-bottom:1px solid var(--line);background:var(--panel-2)}
+#tabs button{flex:1;border:0;border-radius:0;background:none;padding:9px 4px;
+  font-size:11.5px;color:var(--ink-dim);border-bottom:2px solid transparent}
+#tabs button.on{color:#fff;border-bottom-color:var(--accent);background:#16222c}
+#tabs button .badge{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;
+  border-radius:9px;background:var(--bad);color:#fff;font-size:10px;font-family:var(--mono)}
+.pane{display:none;overflow:auto;padding:10px;flex:1;min-height:0}
+.pane.on{display:block}
+h4{margin:2px 0 8px;font-size:11px;letter-spacing:1.2px;color:var(--ink-faint);
+  text-transform:uppercase;font-weight:600}
+
+/* cards */
+.card{background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+  padding:10px;margin-bottom:8px}
+.card.rec{border-left:3px solid var(--accent)}
+.card.rec.urgent{border-left-color:var(--warn)}
+.card.rec.expired{opacity:.45;border-left-color:var(--ink-faint)}
+.rec-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.kind{font-size:9.5px;letter-spacing:1px;padding:2px 7px;border-radius:4px;
+  background:#123a52;color:#9fd9ff;text-transform:uppercase}
+.kind.PRECEDENCE{background:#3f2d13;color:#ffd48a}
+.kind.HOLD{background:#123a52;color:#9fd9ff}
+.tnum{font-family:var(--mono);font-weight:600;color:#fff}
+.cd{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--warn)}
+.rec p{margin:0 0 8px;color:var(--ink-dim);font-size:12px}
+.rec .why{color:var(--ink);font-size:12px}
+.rec-actions{display:flex;gap:6px}
+.rec-actions button{flex:1;padding:5px}
+.meta{display:flex;gap:10px;font-size:11px;color:var(--ink-faint);margin-bottom:7px;
+  font-family:var(--mono);flex-wrap:wrap}
+.gain{color:var(--ok)}
+
+/* train rows */
+.trow{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;
+  padding:7px 8px;border-bottom:1px solid #1b2731;cursor:pointer}
+.trow:hover{background:#16222c}
+.trow .num{font-family:var(--mono);font-weight:600}
+.trow .nm{font-size:11px;color:var(--ink-faint);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.pill{font-size:9.5px;padding:2px 6px;border-radius:4px;letter-spacing:.5px;
+  background:#1e2b36;color:var(--ink-dim)}
+.pill.RUNNING{background:#123a28;color:#7fe6b0}
+.pill.HELD{background:#2e1f45;color:#d7b4ff}
+.pill.SCHEDULED{background:#1e2b36;color:#9db4c6}
+.pill.DWELLING{background:#3f3413;color:#ffdf9a}
+.pill.DONE{background:#181f26;color:#59707f}
+.dl{font-family:var(--mono);font-size:11px}
+.dl.late{color:var(--bad)} .dl.ok{color:var(--ok)}
+
+/* forms */
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.frm label{font-size:10.5px;color:var(--ink-faint);display:block;margin-bottom:3px;
+  letter-spacing:.5px;text-transform:uppercase}
+.frm .full{grid-column:1/-1}
+.frm input,.frm select{width:100%}
+
+/* kpi table */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #1b2731}
+th{color:var(--ink-faint);font-weight:500;font-size:10.5px;letter-spacing:.7px;
+  text-transform:uppercase}
+td.n{font-family:var(--mono);text-align:right}
+.delta.up{color:var(--bad)} .delta.dn{color:var(--ok)}
+
+/* map */
+#mapwrap{position:relative;min-width:0}
+#map{position:absolute;inset:0;background:#0a0e13}
+.maplibregl-map{background:#0a0e13;font:inherit}
+.maplibregl-popup-content{background:var(--panel-2);color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px #000a;
+  padding:10px 12px;font-size:12px}
+.maplibregl-popup-tip{border-top-color:var(--panel-2)!important;
+  border-bottom-color:var(--panel-2)!important}
+.maplibregl-popup-close-button{color:var(--ink-dim);font-size:16px}
+.maplibregl-ctrl-group{background:var(--panel-2)!important;
+  border:1px solid var(--line)!important}
+.maplibregl-ctrl-group button+button{border-top-color:var(--line)!important}
+.maplibregl-ctrl-group button span{filter:invert(.85)}
+.maplibregl-ctrl-attrib{background:#0b1015cc!important;color:var(--ink-faint)!important}
+.maplibregl-ctrl-attrib a{color:var(--ink-dim)!important}
+.legend{position:absolute;left:10px;bottom:10px;right:auto;z-index:600;background:#121a22e8;
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:11px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+#maptools{position:absolute;left:10px;top:10px;z-index:600;display:flex;gap:6px}
+#basemap{position:absolute;right:10px;top:10px;z-index:600}
+#basemap select{background:#121a22e8;border:1px solid var(--line);padding:5px 8px}
+
+/* bottom log */
+#log{background:var(--panel);border-top:1px solid var(--line);height:96px;
+  overflow:auto;padding:6px 12px;font-family:var(--mono);font-size:11px}
+#log div{color:var(--ink-dim);padding:1px 0}
+#log .t{color:var(--ink-faint);margin-right:8px}
+#log .SECTION_ENTRY{color:var(--ok)} #log .SECTION_EXIT{color:var(--accent)}
+#log .HOLD_EXPIRED{color:var(--held)} #log .sys{color:var(--warn)}
+
+/* modal */
+#modal{position:fixed;inset:0;background:#000b;display:none;z-index:2000;
+  align-items:center;justify-content:center;padding:24px}
+#modal.on{display:flex}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  max-width:820px;width:100%;max-height:86vh;overflow:auto;box-shadow:0 24px 70px #000c}
+.sheet header{display:flex;align-items:center;gap:10px;padding:12px 16px;
+  border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+.sheet header h3{margin:0;font-size:15px}
+.sheet header button{margin-left:auto}
+.sheet .in{padding:14px 16px}
+.err{background:#2c1416;border:1px solid #6d2b2b;color:#ffc9c4;padding:8px 10px;
+  border-radius:7px;margin-bottom:9px;font-size:12px}
+.hint{color:var(--ink-faint);font-size:11.5px;margin:4px 0 10px}
+@media(max-width:980px){
+  #body,#body.collapsed,#body.rcollapsed{grid-template-columns:1fr}
+  #side,#right{display:none}
+}
+
+/* =======================================================================
+   REFINED CONTROL-ROOM THEME
+   Warm paper / charcoal / restrained maroon. Layout and JS remain intact.
+   ======================================================================= */
+:root{
+  --radius:10px;
+  --lift:0 3px 12px rgba(55,42,31,.12);
+  --lift-hover:0 7px 18px rgba(55,42,31,.18);
+  --press:0 2px 5px rgba(55,42,31,.18);
+  --maroon:#6f1d2b;
+  --maroon-dark:#541520;
+  --paper:#fbf8f3;
+  --paper-2:#eee7dd;
+}
+
+html,body,#app,#top,#body,#side,#right,#mapwrap,#log,#modal,
+button,input,select,textarea,.card,.pane,.chip,.trow,.sheet,.legend,
+.maplibregl-popup-content,.maplibregl-ctrl-group{
+  font-family:"Times New Roman",Times,serif;
+}
+
+body{
+  background:var(--bg);
+  color:var(--ink);
+}
+
+#app{gap:0;}
+
+#top{
+  position:relative;
+  z-index:100;
+  margin:10px 10px 0;
+  padding:10px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper);
+  box-shadow:var(--lift);
+  gap:10px;
+}
+
+#body{
+  position:relative;
+  margin:10px;
+  min-height:0;
+  gap:10px;
+  background:transparent;
+}
+
+#side,#right{
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper);
+  box-shadow:var(--lift);
+  overflow:hidden;
+}
+
+#side{margin:0;}
+#right{margin:0;}
+
+#mapwrap{
+  position:relative;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#ded8cf;
+  box-shadow:var(--lift);
+}
+
+#map{
+  position:absolute;
+  inset:0;
+  border-radius:10px;
+  overflow:hidden;
+}
+
+#log{
+  position:relative;
+  margin:0 10px 10px;
+  height:96px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper);
+  box-shadow:var(--lift);
+  padding:8px 12px;
+}
+
+#tabs{
+  margin:8px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--paper-2);
+  overflow:hidden;
+  box-shadow:0 1px 5px rgba(55,42,31,.08);
+}
+
+#tabs button{
+  border-radius:0;
+  padding:9px 5px;
+  color:var(--ink-dim);
+}
+
+#tabs button.on{
+  color:#fff;
+  background:var(--maroon);
+  border-bottom-color:var(--maroon-dark);
+}
+
+.pane{
+  position:relative;
+  margin:0 8px 8px;
+  padding:10px;
+  border:1px solid transparent;
+  border-radius:10px;
+}
+
+.card,.chip,.trow,.frm,.legend,#speedBox,.ac,
+#maptools,#basemap,.sheet{
+  position:relative;
+}
+
+.card{
+  border-radius:10px;
+  margin:10px 0;
+  background:#fffdf9;
+  border:1px solid var(--line);
+  box-shadow:0 2px 8px rgba(55,42,31,.09);
+  transition:transform .14s ease,box-shadow .14s ease;
+}
+
+.card:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--lift-hover);
+}
+
+.chip{
+  margin:2px 0;
+  border-radius:10px;
+  background:#fffdf9;
+  border:1px solid var(--line);
+  box-shadow:0 2px 8px rgba(55,42,31,.08);
+}
+
+.trow{
+  margin:5px 0;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:#fffdf9;
+  box-shadow:0 1px 5px rgba(55,42,31,.06);
+  transition:transform .12s ease,box-shadow .12s ease,background .12s ease;
+}
+
+.trow:hover{
+  background:#f7f1e9;
+  transform:translateY(-1px);
+  box-shadow:0 4px 10px rgba(55,42,31,.12);
+}
+
+.frm{
+  margin:10px 0;
+  padding:2px;
+}
+
+input,select{
+  background:#fffdf9;
+  color:var(--ink);
+  border-color:var(--line);
+  border-radius:10px;
+  box-shadow:inset 0 1px 2px rgba(55,42,31,.05);
+}
+
+input:focus,select:focus{
+  border-color:var(--maroon);
+  box-shadow:0 0 0 2px rgba(111,29,43,.10);
+}
+
+button{
+  position:relative;
+  border:1px solid #bdb2a6;
+  border-radius:10px;
+  background:#f5efe7;
+  color:#342e29;
+  box-shadow:0 2px 5px rgba(55,42,31,.13);
+  transition:
+    transform .10s ease,
+    box-shadow .10s ease,
+    background .12s ease,
+    border-color .12s ease;
+}
+
+button:hover:not(:disabled){
+  border-color:var(--maroon);
+  color:var(--maroon);
+  background:#fffaf5;
+  transform:translateY(-1px);
+  box-shadow:0 5px 11px rgba(55,42,31,.17);
+}
+
+button:active:not(:disabled){
+  transform:translateY(2px);
+  box-shadow:var(--press);
+  background:#eadde0;
+}
+
+button.primary{
+  background:var(--maroon);
+  border-color:var(--maroon-dark);
+  color:#fffaf7;
+  box-shadow:0 3px 7px rgba(111,29,43,.25);
+}
+
+button.primary:hover:not(:disabled){
+  background:#84263a;
+  border-color:#541520;
+  color:#fff;
+}
+
+button.primary:active:not(:disabled){
+  background:#541520;
+  transform:translateY(2px);
+  box-shadow:0 1px 3px rgba(84,21,32,.3);
+}
+
+button.ok{
+  background:#eef2ed;
+  border-color:#9aa79c;
+  color:#334838;
+}
+
+button.ok:hover:not(:disabled){
+  background:#e2e9e2;
+  border-color:#49634d;
+  color:#334838;
+}
+
+button.bad{
+  background:#f3e7e8;
+  border-color:#a56a73;
+  color:#6f1d2b;
+}
+
+button.bad:hover:not(:disabled){
+  background:#eadadd;
+  border-color:#6f1d2b;
+  color:#541520;
+}
+
+#speedBox{
+  border-radius:10px;
+  background:#fffdf9;
+  border-color:var(--line);
+  box-shadow:var(--lift);
+}
+
+#speedBox:focus-within{border-color:var(--maroon);}
+
+#menuBtn,#rightBtn{
+  border-radius:10px;
+}
+
+#clock{
+  color:#332d28;
+  font-family:"Times New Roman",Times,serif;
+}
+
+#realclock{
+  color:#665e57;
+  font-family:"Times New Roman",Times,serif;
+}
+
+.sep{background:#cfc5b8;}
+
+.ac{
+  border-radius:10px;
+  background:#fffdf9;
+  border-color:var(--line);
+  box-shadow:0 10px 25px rgba(55,42,31,.18);
+}
+
+.ac div:hover,.ac div.sel{background:#eee2e3;}
+.ac b{color:var(--maroon);font-family:"Times New Roman",Times,serif;}
+
+.kind{
+  border-radius:10px;
+  background:#eadde0;
+  color:var(--maroon);
+}
+
+.kind.PRECEDENCE{background:#eee5d4;color:#765416;}
+.kind.HOLD{background:#eadde0;color:var(--maroon);}
+
+.pill{
+  border-radius:10px;
+  background:#e8e2da;
+  color:#665e57;
+}
+
+.pill.RUNNING{background:#e0e8e0;color:#3e5b43;}
+.pill.HELD{background:#e8dfe3;color:#654555;}
+.pill.SCHEDULED{background:#e8e2da;color:#665e57;}
+.pill.DWELLING{background:#eee7d7;color:#765416;}
+.pill.DONE{background:#e5e1dc;color:#77706a;}
+
+.gain{color:#49634d;}
+.delta.up{color:#7b2737;}
+.delta.dn{color:#49634d;}
+
+.legend{
+  border-radius:10px;
+  background:rgba(251,248,243,.96);
+  border-color:var(--line);
+  color:var(--ink);
+  box-shadow:var(--lift);
+}
+
+#maptools{
+  margin:0;
+  gap:7px;
+}
+
+#basemap{
+  margin:0;
+}
+
+#basemap select{
+  border-radius:10px;
+  background:rgba(251,248,243,.96);
+  color:var(--ink);
+  box-shadow:var(--lift);
+}
+
+.maplibregl-map{
+  font-family:"Times New Roman",Times,serif;
+  background:#d9d3ca;
+}
+
+.maplibregl-popup-content{
+  border-radius:10px;
+  background:#fffdf9;
+  color:var(--ink);
+  border-color:var(--line);
+  box-shadow:0 10px 25px rgba(55,42,31,.20);
+}
+
+.maplibregl-popup-tip{
+  border-top-color:#fffdf9!important;
+  border-bottom-color:#fffdf9!important;
+}
+
+.maplibregl-ctrl-group{
+  border-radius:10px!important;
+  overflow:hidden;
+  box-shadow:var(--lift)!important;
+  background:#fffdf9!important;
+}
+
+.sheet{
+  border-radius:10px;
+  background:var(--paper);
+  border-color:var(--line);
+  box-shadow:0 18px 45px rgba(55,42,31,.24);
+}
+
+.sheet header{
+  background:var(--paper);
+  border-color:var(--line);
+}
+
+.err{
+  background:#f3e3e5;
+  border-color:#b87882;
+  color:#6f1d2b;
+  border-radius:10px;
+}
+
+.hint{color:#776e65;}
+
+#status{
+  border-bottom-color:var(--line);
+}
+
+.dot.live{
+  background:#49634d;
+  box-shadow:0 0 5px rgba(73,99,77,.35);
+}
+
+.dot.warn{background:#8a651e;}
+.dot.err{background:#7b2737;}
+
+#log .SECTION_ENTRY{color:#49634d;}
+#log .SECTION_EXIT{color:#6f1d2b;}
+#log .HOLD_EXPIRED{color:#6f4b5b;}
+#log .sys{color:#8a651e;}
+
+/* theme switch */
+#themeBtn{min-width:92px;}
+body.dark-theme{
+  --bg:#211b19; --panel:#2b2421; --panel-2:#362d29; --line:#51443d;
+  --ink:#eee5dc; --ink-dim:#c1b4a9; --ink-faint:#96877c;
+  --paper:#2b2421; --paper-2:#362d29;
+}
+body.dark-theme #top,
+body.dark-theme #side,
+body.dark-theme #right,
+body.dark-theme #log,
+body.dark-theme .sheet{background:#2b2421;color:var(--ink);}
+body.dark-theme .card,
+body.dark-theme .chip,
+body.dark-theme .trow,
+body.dark-theme input,
+body.dark-theme select,
+body.dark-theme #speedBox,
+body.dark-theme .legend,
+body.dark-theme #basemap select{background:#362d29;color:var(--ink);border-color:#51443d;}
+body.dark-theme button{background:#3a302b;color:#eee5dc;border-color:#5a4b43;}
+body.dark-theme button:hover:not(:disabled){background:#463a34;color:#f3dce1;border-color:#8c3a4b;}
+body.dark-theme .maplibregl-popup-content{background:#362d29;color:var(--ink);}
+body.dark-theme .maplibregl-popup-tip{border-top-color:#362d29!important;border-bottom-color:#362d29!important;}
+body.dark-theme .maplibregl-ctrl-group{background:#362d29!important;}
+body.dark-theme #tabs{background:#362d29;}
+body.dark-theme #tabs button.on{background:var(--maroon);}
+body.dark-theme #clock{color:#f4ebe3;}
+body.dark-theme .trow:hover{background:#413630;}
+body.dark-theme .ac{background:#362d29;}
+body.dark-theme .ac div:hover,.ac div.sel{background:#463a34;}
+@media(max-width:980px){
+  #top,#body,#log{margin-left:7px;margin-right:7px;}
+  #body{gap:7px;}
+  .pane{margin:0 5px 5px;}
+}
+
+
+/* ================== UI POLISH / THEME ================== */
+:root{
+  --bg:#eee7dc; --panel:#fbf8f2; --panel-2:#f2ebe1; --line:#c9beb0;
+  --ink:#292522; --ink-dim:#665d55; --ink-faint:#8a7f75;
+  --accent:#6f1d2b; --accent-hover:#8a293b;
+  --ok:#49634d; --warn:#8a651e; --bad:#7b2737; --held:#6f4b5b;
+  --ui-shadow:0 4px 14px rgba(55,42,31,.13),0 1px 3px rgba(55,42,31,.10);
+  --ui-shadow-hover:0 8px 20px rgba(55,42,31,.18),0 2px 5px rgba(55,42,31,.12);
+  --ui-shadow-press:0 2px 5px rgba(55,42,31,.12),inset 0 1px 2px rgba(0,0,0,.08);
+}
+body{
+  font-family:"Times New Roman",Times,serif !important;
+  font-size:15px !important;
+  line-height:1.55 !important;
+  letter-spacing:.28px;
+}
+button,input,select,textarea{font-family:"Times New Roman",Times,serif !important;font-size:15px !important;letter-spacing:.25px}
+#top,#side,#right,#log,.pane,.card,.chip,.sheet,#tabs,.frm input,.frm select,#speedBox,#status{
+  box-shadow:var(--ui-shadow);
+}
+#top,#side,#right,#log{margin:10px;border:1px solid var(--line);border-radius:10px}
+#top{position:relative;z-index:100;background:var(--panel);padding:10px 14px}
+#body{position:relative;gap:10px;padding:0 10px 0 10px}
+#side,#right{position:relative;overflow:hidden}
+#side{margin:0}
+#right{margin:0}
+#tabs{border-radius:10px 10px 0 0;overflow:hidden;box-shadow:none}
+.pane{padding:12px}
+.card,.chip{border-radius:10px !important;box-shadow:var(--ui-shadow);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.card:hover,.chip:hover{transform:translateY(-2px);box-shadow:var(--ui-shadow-hover)}
+.trow{border:1px solid transparent;border-radius:9px;margin:5px 0;transition:transform .14s ease,box-shadow .14s ease,background .14s ease}
+.trow:hover{transform:translateY(-1px);box-shadow:var(--ui-shadow-hover)}
+button:not(:disabled),#tabs button,.trow,[role="button"]{position:relative;transition:transform .12s ease,box-shadow .12s ease,background .12s ease,border-color .12s ease}
+#top button:not(:disabled),#side button:not(:disabled),#right button:not(:disabled),#modal button:not(:disabled),#tabs button:not(:disabled),button.primary:not(:disabled),button.ok:not(:disabled),button.bad:not(:disabled){
+  border-radius:10px;box-shadow:var(--ui-shadow);
+}
+#top button:hover:not(:disabled),#side button:hover:not(:disabled),#right button:hover:not(:disabled),#modal button:hover:not(:disabled),#tabs button:hover:not(:disabled){
+  transform:translateY(-2px);box-shadow:var(--ui-shadow-hover);border-color:var(--accent);color:var(--accent);
+}
+#top button:active:not(:disabled),#side button:active:not(:disabled),#right button:active:not(:disabled),#modal button:active:not(:disabled),#tabs button:active:not(:disabled),.trow:active{
+  transform:translateY(2px) scale(.985);box-shadow:var(--ui-shadow-press);transition-duration:.06s;
+}
+button.primary{background:var(--accent) !important;border-color:#541520 !important;color:#fff !important}
+button.primary:hover:not(:disabled){background:var(--accent-hover) !important;color:#fff !important}
+button.ok{background:#eef2eb !important;color:#344a38 !important}
+button.bad{background:#f4e8e8 !important;color:#6d2332 !important}
+#tabs button.on{color:var(--accent);border-bottom-color:var(--accent);background:var(--panel)}
+input,select{box-shadow:inset 0 1px 2px rgba(50,40,30,.06),var(--ui-shadow);border-radius:10px !important}
+input:focus,select:focus{border-color:var(--accent) !important;box-shadow:0 0 0 2px rgba(111,29,43,.13),var(--ui-shadow)}
+#speedBox{border-radius:10px;padding:1px 8px 1px 4px}
+#rightBtn,#menuBtn{box-shadow:var(--ui-shadow)}
+.sheet{box-shadow:0 18px 45px rgba(38,28,20,.25)}
+#modal{background:rgba(35,27,22,.48)}
+#themeBtn{min-width:92px}
+/* floating interaction cue; intentionally excludes the MapLibre map controls */
+#top button::after,#side button::after,#right button::after,#modal button::after,#tabs button::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:0 0 0 3px rgba(111,29,43,.08);transition:opacity .12s ease
+}
+#top button:hover::after,#side button:hover::after,#right button:hover::after,#modal button:hover::after,#tabs button:hover::after{opacity:1}
+
+/* --------------------------- light / dark mode --------------------------- */
+body[data-theme="dark"]{
+  --bg:#25211f;--panel:#302b28;--panel-2:#39332f;--line:#554b45;
+  --ink:#eee7df;--ink-dim:#c2b7ae;--ink-faint:#9d9087;
+  --accent:#a63b4e;--accent-hover:#bd4b60;
+  --ok:#8fb296;--warn:#d1aa59;--bad:#d27a89;--held:#b28a9c;
+  --ui-shadow:0 5px 16px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.22);
+  --ui-shadow-hover:0 9px 23px rgba(0,0,0,.36),0 2px 5px rgba(0,0,0,.25);
+  --ui-shadow-press:0 2px 5px rgba(0,0,0,.25),inset 0 1px 2px rgba(0,0,0,.18);
+}
+body[data-theme="dark"] #top,body[data-theme="dark"] #side,body[data-theme="dark"] #right,body[data-theme="dark"] #log{background:var(--panel);color:var(--ink)}
+body[data-theme="dark"] button:not(.primary):not(.ok):not(.bad),body[data-theme="dark"] input,body[data-theme="dark"] select{background:var(--panel-2);color:var(--ink);border-color:var(--line)}
+body[data-theme="dark"] button.ok{background:#354238 !important;color:#d9e8db !important}
+body[data-theme="dark"] button.bad{background:#4a2d32 !important;color:#f1d4d8 !important}
+body[data-theme="dark"] .card,body[data-theme="dark"] .chip{background:var(--panel-2);color:var(--ink)}
+body[data-theme="dark"] .sheet{background:var(--panel)}
+body[data-theme="dark"] #tabs{background:var(--panel-2)}
+body[data-theme="dark"] #tabs button.on{background:var(--panel);color:#e8a1ad}
+body[data-theme="dark"] #themeBtn{color:#f1d7a1}
+
+
+
+/* Small final UI adjustments */
+#tabs button{
+  white-space:nowrap;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:clip;
+  font-size:14px !important;
+  padding-left:4px;
+  padding-right:4px;
+}
+
+.legend{
+  left:10px !important;
+  right:auto !important;
+  bottom:10px !important;
+}
+
+/* LEGEND: fixed as a compact boxed panel in the bottom-left of the map */
+#mapwrap > .legend{
+  position:absolute !important;
+  left:10px !important;
+  right:auto !important;
+  bottom:10px !important;
+  top:auto !important;
+  z-index:700 !important;
+  display:block;
+  width:max-content;
+  max-width:220px;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:rgba(251,248,243,.97);
+  color:var(--ink);
+  box-shadow:0 4px 14px rgba(55,42,31,.18);
+}
+body[data-theme="dark"] #mapwrap > .legend{
+  background:rgba(48,43,40,.97);
+  color:var(--ink);
+  border-color:var(--line);
+}
+
+
+/* Requested map control positions only */
+#mapwrap > #maptools{
+  position:absolute !important;
+  left:10px !important;
+  right:auto !important;
+  top:10px !important;
+}
+#mapwrap > #basemap{
+  position:absolute !important;
+  right:10px !important;
+  left:auto !important;
+  top:10px !important;
+}
+#mapwrap > .legend{
+  position:absolute !important;
+  left:10px !important;
+  right:auto !important;
+  bottom:10px !important;
+  top:auto !important;
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ================= TOP BAR ================= -->
+  <div id="top">
+    <button id="menuBtn" title="Show / hide the control panel"
+            aria-label="Toggle control panel" aria-expanded="true">
+      <span class="bars"><i></i><i></i><i></i></span>
+      <span class="badge" id="menuBadge" style="display:none">0</span>
+    </button>
+    <div id="clock">--:--<small id="clocklbl">SECTION TIME</small></div>
+    <div id="realclock" title="Wall-clock time in the section's own time zone">
+      --:--:--<small>REAL TIME &middot; IST</small></div>
+    <div class="sep"></div>
+
+    <div class="corridor">
+      <div>
+        <input id="fromIn" placeholder="From station" autocomplete="off">
+        <div class="ac" id="fromAc"></div>
+      </div>
+      <span class="arrow">&#8594;</span>
+      <div>
+        <input id="toIn" placeholder="To station" autocomplete="off">
+        <div class="ac" id="toAc"></div>
+      </div>
+      <button id="swapBtn" title="Swap">&#8646;</button>
+      <button id="buildBtn" class="primary">Build section</button>
+    </div>
+
+    <div class="sep"></div>
+    <button id="playBtn" title="Play / pause">&#9208;</button>
+    <label id="speedBox" title="Simulated minutes per real minute. 1 = real time, 0 = paused. Max 255.">
+      <input id="speedIn" type="number" min="0" max="255" step="1" value="1"
+             inputmode="numeric"><span>&times;</span></label>
+    <button id="syncBtn" title="Set the section clock to the real time now">Sync to now</button>
+    <button id="optBtn" class="primary" disabled>&#9881; Optimise now</button>
+
+    <button id="themeBtn" type="button" title="Toggle light and dark interface">☾ Dark</button>
+
+    <button id="rightBtn" title="Show / hide the read-outs"
+            aria-label="Toggle read-out panel" aria-expanded="true">
+      <span class="chev">&#8250;</span>
+    </button>
+  </div>
+
+  <!-- ================= BODY ================= -->
+  <div id="body">
+    <div id="side">
+      <div id="tabs">
+        <button data-pane="recs" class="on">Recommendations<span class="badge" id="recBadge" style="display:none">0</span></button>
+        <button data-pane="trains">Trains</button>
+        <button data-pane="whatif">What-if</button>
+        <button data-pane="kpi">KPIs</button>
+        <button data-pane="audit">Audit</button>
+      </div>
+      <div class="pane on" id="pane-recs"></div>
+      <div class="pane" id="pane-trains"></div>
+      <div class="pane" id="pane-whatif"></div>
+      <div class="pane" id="pane-kpi"></div>
+      <div class="pane" id="pane-audit"></div>
+    </div>
+
+    <div id="mapwrap">
+      <div id="map"></div>
+      <div id="maptools">
+        <button id="fitBtn">Fit section</button>
+        <button id="labelBtn">Labels: on</button>
+      </div>
+      <div id="basemap"><select id="basemapSel" title="Base map">
+        <option value="dark">Dark canvas</option>
+        <option value="osm">OpenStreetMap</option>
+        <option value="sat" selected>Satellite</option>
+      </select></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div id="right">
+      <div id="status"><span class="dot" id="dot"></span>
+        <span id="statusTxt">connecting</span></div>
+      <div id="kpis"></div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<div id="modal"><div class="sheet"><header><h3 id="mTitle"></h3>
+  <button onclick="UI.closeModal()">Close</button></header>
+  <div class="in" id="mBody"></div></div></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+"use strict";
+/* ========================================================================== *
+ *  Section Control - decision support front end
+ *  Plain JS. Leaflet for the map. Talks to the backend over REST + WebSocket.
+ * ========================================================================== */
+
+const API = location.origin.replace(/\/$/, "");
+const WS_URL = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws";
+
+const S = {                       // single source of truth for the UI
+  section: null, geometry: null, state: null, kpis: null,
+  recs: [], recRun: null, decided: new Set(), expired: new Set(),
+  audit: [], suggestions: [], labels: true, trainFilter: "",
+  connection: "connecting", lastMsg: 0, wsOk: false, pollTimer: null,
+};
+
+/* ------------------------------------------------------------------ util - */
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, html) => { const e = document.createElement(tag);
+  if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"'`]/g,
+  c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+          "'": "&#39;", "`": "&#96;" }[c]));
+const hhmm = (m) => { if (m == null) return "--:--"; m = ((Math.round(m) % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+const num = (v, d = 1) => (v == null || isNaN(v)) ? "-" : Number(v).toFixed(d);
+
+async function api(path, opts) {
+  const r = await fetch(API + path, Object.assign({
+    headers: { "content-type": "application/json" } }, opts || {}));
+  const txt = await r.text();
+  let body; try { body = txt ? JSON.parse(txt) : {}; }
+  catch (e) { throw new Error("Bad JSON from " + path + ": " + txt.slice(0, 160)); }
+  if (!r.ok) throw new Error(body.detail || body.message || (r.status + " " + r.statusText));
+  return body;
+}
+
+/* ================================================================== MAP === */
+/* MapLibre GL. Track and trains are GL layers, not DOM markers, so a corridor
+   with several hundred blocks and a few hundred trains still pans smoothly.   */
+const MapView = (() => {
+  let map, ready = false, pending = null, popup = null;
+  const EMPTY = { type: "FeatureCollection", features: [] };
+
+  const RASTER = {
+    dark: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
+           "Tiles © Esri · track geometry © OpenStreetMap contributors", 16],
+    osm:  ["https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+           "© OpenStreetMap contributors", 19],
+    sat:  ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+           "Imagery © Esri", 18],
+  };
+
+  function style(kind) {
+    const [url, attribution, maxzoom] = RASTER[kind] || RASTER.dark;
+    const sources = {
+      base: { type: "raster", tiles: [url], tileSize: 256, maxzoom, attribution },
+    };
+    const layers = [{ id: "base", type: "raster", source: "base" }];
+    if (kind === "dark") {
+      sources.labels = { type: "raster", tileSize: 256, maxzoom: 16,
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"] };
+      layers.push({ id: "labels", type: "raster", source: "labels",
+                    paint: { "raster-opacity": .85 } });
+    }
+    return { version: 8, glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+             sources, layers };
+  }
+
+  /* a small pre-tinted arrow per train state, drawn once into the GL atlas */
+  const COLOR = { RUNNING: "#31d07f", HELD: "#c07cff", DWELLING: "#ffc247",
+                  SCHEDULED: "#5d7285", LATE: "#ff5f56" };
+
+  function arrow(fill, stroke) {
+    const px = 28, c = document.createElement("canvas");
+    c.width = c.height = px;
+    const g = c.getContext("2d");
+    g.translate(px / 2, px / 2);
+    g.beginPath();
+    g.moveTo(0, -11); g.lineTo(8, 10); g.lineTo(0, 5.5); g.lineTo(-8, 10);
+    g.closePath();
+    g.fillStyle = fill; g.fill();
+    g.lineWidth = 2; g.strokeStyle = stroke; g.stroke();
+    return g.getImageData(0, 0, px, px);
+  }
+
+  function addIcons() {
+    Object.entries(COLOR).forEach(([k, col]) => {
+      if (!map.hasImage("tr-" + k)) map.addImage("tr-" + k, arrow(col, "#0b1015"));
+      if (!map.hasImage("trl-" + k)) map.addImage("trl-" + k, arrow(col, COLOR.LATE));
+    });
+  }
+
+  function init() {
+    map = new maplibregl.Map({
+      container: "map", style: style("sat"), center: [80, 21.5], zoom: 4,
+      attributionControl: { compact: false }, dragRotate: false, pitchWithRotate: false,
+    });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }),
+                   "bottom-left");
+    map.on("load", () => { addIcons(); addLayers(); ready = true;
+                           if (pending) { drawSection(pending); pending = null; } });
+    map.on("styledata", () => { if (ready && !map.getSource("blocks")) {
+                                  addIcons(); addLayers(); repaint(); } });
+    map.on("click", "trains", (e) => {
+      const f = e.features && e.features[0];
+      if (f) UI.trainModal(f.properties.id);
+    });
+    map.on("mouseenter", "trains", () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", "trains", () => map.getCanvas().style.cursor = "");
+    ["blocks-line", "blocks-est", "stations"].forEach(id => {
+      map.on("click", id, (e) => {
+        const f = e.features && e.features[0];
+        if (!f) return;
+        // setText, never setHTML - nothing from the wire is treated as markup
+        popup && popup.remove();
+        popup = new maplibregl.Popup({ closeButton: true, offset: 8 })
+          .setLngLat(e.lngLat).setText(f.properties.tip).addTo(map);
+      });
+    });
+  }
+
+  function addLayers() {
+    map.addSource("blocks", { type: "geojson", data: EMPTY });
+    map.addSource("stations", { type: "geojson", data: EMPTY });
+    map.addSource("trains", { type: "geojson", data: EMPTY });
+    map.addLayer({ id: "blocks-case", type: "line", source: "blocks",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#0a1219", "line-width": 7, "line-opacity": .9 } });
+    // line-dasharray takes no data expression, so real track and the
+    // straight-line fallback are two layers rather than one styled by property
+    map.addLayer({ id: "blocks-line", type: "line", source: "blocks",
+      filter: ["==", ["get", "source"], "osm"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#4d7fa5", "line-width": 3 } });
+    map.addLayer({ id: "blocks-est", type: "line", source: "blocks",
+      filter: ["!=", ["get", "source"], "osm"],
+      layout: { "line-cap": "butt", "line-join": "round" },
+      paint: { "line-color": "#6b5a3a", "line-width": 3,
+               "line-dasharray": [2, 2] } });
+    map.addLayer({ id: "stations", type: "circle", source: "stations",
+      paint: { "circle-radius": 3.2, "circle-color": "#0b1015",
+               "circle-stroke-color": "#9fd9ff", "circle-stroke-width": 1.4 } });
+    map.addLayer({ id: "trains", type: "symbol", source: "trains",
+      layout: {
+        "icon-image": ["get", "icon"], "icon-size": .62,
+        "icon-rotate": ["get", "bearing"], "icon-rotation-alignment": "map",
+        "icon-allow-overlap": true, "icon-ignore-placement": true,
+        "text-field": ["get", "label"], "text-size": 10,
+        "text-offset": [1.1, 0], "text-anchor": "left",
+        "text-allow-overlap": false, "text-optional": true,
+      },
+      paint: { "text-color": "#dbe9f5", "text-halo-color": "#0b1015",
+               "text-halo-width": 1.4 } });
+  }
+
+  let current = null;               // geometry of the section on screen
+
+  let fittedId = null;
+
+  function drawSection(geo, refit) {
+    current = geo;
+    if (!ready) { pending = geo; return; }
+    // a new section replaces everything - no layer from the old one survives
+    popup && popup.remove();
+    map.getSource("trains").setData(EMPTY);
+    if (!geo) {
+      map.getSource("blocks").setData(EMPTY);
+      map.getSource("stations").setData(EMPTY);
+      return;
+    }
+    const bl = { type: "FeatureCollection", features: [] };
+    const stn = { type: "FeatureCollection", features: [] };
+    let minX = 180, minY = 90, maxX = -180, maxY = -90;
+    geo.blocks.forEach(b => {
+      if (!b.coords || b.coords.length < 2) return;
+      const line = b.coords.map(c => [c[1], c[0]]);
+      line.forEach(([x, y]) => { minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+                                 minY = Math.min(minY, y); maxY = Math.max(maxY, y); });
+      bl.features.push({ type: "Feature", geometry: { type: "LineString", coordinates: line },
+        properties: { id: b.id, source: b.source,
+          tip: `${b.id}  ${b.from} → ${b.to}\n${num(b.length_km, 2)} km · `
+             + `2 running lines (UP / DN)\ngeometry: ${b.source}` } });
+    });
+    geo.stations.forEach(st => {
+      if (st.lat == null) return;
+      stn.features.push({ type: "Feature",
+        geometry: { type: "Point", coordinates: [st.lon, st.lat] },
+        properties: { code: st.code,
+          tip: `${st.code}  ${st.name}\n${st.platforms} platform(s) (inferred)`
+             + (st.state ? `\n${st.state}` : "") } });
+    });
+    map.getSource("blocks").setData(bl);
+    map.getSource("stations").setData(stn);
+    const key = geo.section_id || (geo.blocks[0] && geo.blocks[0].id) || "";
+    if (maxX > minX && (refit !== false || fittedId !== key)) {
+      map.fitBounds([[minX, minY], [maxX, maxY]], { padding: 60, duration: 0 });
+      fittedId = key;
+    }
+  }
+
+  let lastTrains = [];
+
+  function updateTrains(trains) {
+    lastTrains = trains || [];
+    if (!ready || !map.getSource("trains")) return;
+    const fc = { type: "FeatureCollection", features: [] };
+    lastTrains.forEach(t => {
+      if (t.lat == null || t.status === "SCHEDULED" || t.status === "DONE") return;
+      const late = t.delay_min > 5;
+      fc.features.push({ type: "Feature",
+        geometry: { type: "Point", coordinates: [t.lon, t.lat] },
+        properties: {
+          id: t.id, bearing: t.bearing || 0,
+          icon: (late ? "trl-" : "tr-") + (COLOR[t.status] ? t.status : "SCHEDULED"),
+          // text-field renders as text, never as markup
+          label: S.labels ? (t.number + (late ? " +" + Math.round(t.delay_min) : "")) : "",
+        } });
+    });
+    map.getSource("trains").setData(fc);
+  }
+
+  function repaint() { drawSection(current, false); updateTrains(lastTrains); }
+
+  function setBasemap(kind) {
+    map.setStyle(style(kind));
+    map.once("styledata", () => { addIcons(); addLayers(); repaint(); });
+  }
+
+  function fit() { if (current) { fittedId = null; drawSection(current, true); } }
+
+  function focus(t) {
+    if (t && t.lat != null) map.flyTo({ center: [t.lon, t.lat], zoom: 11, duration: 700 });
+  }
+
+  function reset() { current = null; lastTrains = []; fittedId = null;
+                     drawSection(null); }
+
+  function stats() {
+    const src = (id) => {
+      try { const d = map.getSource(id)._data; return d ? d.features.length : 0; }
+      catch (e) { return 0; }
+    };
+    return { ready, engine: "maplibre-gl",
+             blocks: src("blocks"), stations: src("stations"), trains: src("trains"),
+             zoom: ready ? map.getZoom() : null,
+             center: ready ? map.getCenter().toArray() : null };
+  }
+
+  function resize() { if (ready) map.resize(); }
+
+  return { init, drawSection, updateTrains, fit, focus, reset, setBasemap,
+           resize, stats };
+})();
+
+/* ================================================================= UI ==== */
+const UI = (() => {
+
+  /* --------------------------------------------------------- top bar --- */
+  function setStatus(kind, text) {
+    S.connection = kind;
+    $("dot").className = "dot " + ({ live: "live", warn: "warn", error: "err" }[kind] || "");
+    $("statusTxt").textContent = text;
+  }
+
+  /* The section clock runs on Indian Railways time, so the real-time readout
+     is IST too - whatever time zone the controller's machine is set to. */
+  const IST = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit",
+    second: "2-digit", hour12: false });
+
+  function istNowMin() {
+    const p = IST.formatToParts(new Date());
+    const g = (t) => Number(p.find(x => x.type === t).value);
+    return g("hour") * 60 + g("minute") + g("second") / 60;
+  }
+
+  function renderRealClock() {
+    const el_ = $("realclock");
+    el_.firstChild.nodeValue = IST.format(new Date());
+    // flag when the simulated section has drifted away from the real clock
+    let drift = 0;
+    if (S.state) {
+      drift = Math.abs(((S.state.clock_min - istNowMin()) % 1440 + 1440) % 1440);
+      if (drift > 720) drift = 1440 - drift;
+    }
+    el_.classList.toggle("drift", !!S.state && drift > 5);
+    el_.title = S.state
+      ? `Real time in IST. The section clock is ${drift < 1 ? "in step"
+          : Math.round(drift) + " min away"} - use "Sync to now" to match it.`
+      : "Wall-clock time in the section's own time zone";
+  }
+
+  function renderClock() {
+    const st = S.state;
+    $("clock").firstChild.nodeValue = st ? st.clock : "--:--";
+    const rate = st && st.running
+      ? (st.speedup === 1 ? "REAL TIME" : Math.round(st.speedup) + "\u00d7") : null;
+    $("clocklbl").textContent = st
+      ? (st.running ? "SECTION TIME \u00b7 " + rate : "SECTION TIME \u00b7 PAUSED")
+      : "SECTION TIME";
+    renderRealClock();
+  }
+
+  function renderKpis() {
+    const k = S.kpis, box = $("kpis"); box.innerHTML = "";
+    if (!k) return;
+    const chip = (label, val, cls) => {
+      const c = el("div", "chip " + (cls || ""));
+      c.appendChild(el("b", null, val)); c.appendChild(el("span", null, label));
+      box.appendChild(c);
+    };
+    chip("Running", k.trains_running, "good");
+    chip("Held", k.trains_held, k.trains_held ? "warn" : "");
+    chip("Avg delay", num(k.avg_delay_min, 1) + " min", k.avg_delay_min > 10 ? "bad"
+      : k.avg_delay_min > 4 ? "warn" : "good");
+    chip("Punctual", num(k.punctuality_pct, 0) + "%", k.punctuality_pct < 70 ? "warn" : "good");
+    chip("Throughput / h", num(k.throughput_per_hour, 0));
+    chip("Line use", num(k.line_utilisation_pct, 0) + "%");
+    chip("In section", k.trains_active);
+    chip("Cleared", k.trains_cleared);
+    if (k.disruptions_active) chip("Disruptions", k.disruptions_active, "bad");
+  }
+
+  /* ----------------------------------------------------- recommendations */
+  let countdownTimer = null;
+
+  function renderRecs() {
+    const p = $("pane-recs"); p.innerHTML = "";
+    const head = el("div");
+    head.appendChild(el("h4", null, "AI recommendations"));
+    p.appendChild(head);
+
+    if (!S.section) { renderStartPanel(); return; }
+    if (!S.recs.length) {
+      p.appendChild(el("div", "hint",
+        "No pending recommendations. Press <b>Optimise now</b> to re-plan the section at the current time."));
+      renderSummary(p);
+      return;
+    }
+    const live = S.recs.filter(r => !S.decided.has(r.decision_id));
+    const bar = el("div", "card");
+    bar.innerHTML = `<div class="meta"><span>${live.length} open</span>
+      <span>run ${esc(S.recRun || "")}</span></div>`;
+    const row = el("div", "rec-actions");
+    const all = el("button", "ok", "Accept all"); all.onclick = acceptAll;
+    const dis = el("button", "bad", "Dismiss all"); dis.onclick = () => {
+      live.forEach(r => S.decided.add(r.decision_id)); renderRecs();
+    };
+    row.append(all, dis); bar.appendChild(row); p.appendChild(bar);
+    renderSummary(p);
+
+    S.recs.forEach(r => p.appendChild(recCard(r)));
+    startCountdowns();
+  }
+
+  function renderSummary(p) {
+    const imp = S.lastOpt && S.lastOpt.improvement;
+    if (!imp) return;
+    const c = el("div", "card");
+    const d = (k) => imp[k] ? imp[k].delta : null;
+    c.innerHTML = `<h4>Last optimisation</h4>
+      <table>
+        <tr><th></th><th style="text-align:right">Before</th>
+            <th style="text-align:right">After</th><th style="text-align:right">&Delta;</th></tr>
+        ${["avg_delay_min", "max_delay_min", "on_time_pct", "total_travel_min"]
+          .filter(k => imp[k]).map(k => `<tr><td>${k.replace(/_/g, " ")}</td>
+            <td class="n">${imp[k].before}</td><td class="n">${imp[k].after}</td>
+            <td class="n delta ${imp[k].delta > 0 ? (k === "on_time_pct" ? "dn" : "up")
+              : imp[k].delta < 0 ? (k === "on_time_pct" ? "up" : "dn") : ""}">
+              ${imp[k].delta > 0 ? "+" : ""}${imp[k].delta}</td></tr>`).join("")}
+      </table>
+      <div class="meta" style="margin-top:7px">
+        <span>${esc(S.lastOpt.status)}</span>
+        <span>${num(S.lastOpt.solve_seconds, 2)}s</span>
+        <span>${S.lastOpt.plans.length} trains modelled</span></div>
+      ${S.lastOpt.message ? `<div class="hint">${esc(S.lastOpt.message)}</div>` : ""}`;
+    p.appendChild(c);
+  }
+
+  function recCard(r) {
+    const done = S.decided.has(r.decision_id);
+    const c = el("div", "card rec" + (done ? " expired" : ""));
+    c.dataset.id = r.decision_id;
+    const head = el("div", "rec-head");
+    head.innerHTML = `<span class="kind ${esc(r.kind)}">${esc(r.kind)}</span>
+      <span class="tnum">${esc(r.train_number)}</span>
+      <span class="cd" data-until="${r.until_min}"></span>`;
+    c.appendChild(head);
+    c.appendChild(el("div", "why", esc(r.reason)));
+    const meta = el("div", "meta");
+    meta.innerHTML = `<span>at ${esc(r.at_station)}</span>
+      <span>${esc(r.from)} &rarr; ${esc(r.until)}</span>
+      <span>${r.minutes} min</span>
+      ${r.delta_delay_min > 0 ? `<span class="gain">saves ${num(r.delta_delay_min, 0)} train-min</span>` : ""}`;
+    c.appendChild(meta);
+    if (!done) {
+      const act = el("div", "rec-actions");
+      const a = el("button", "ok", "Accept"); a.onclick = () => decide(r, true);
+      const o = el("button", "bad", "Override"); o.onclick = () => decide(r, false);
+      const w = el("button", null, "Why?"); w.onclick = () => explain(r);
+      act.append(a, o, w); c.appendChild(act);
+    } else {
+      c.appendChild(el("div", "hint", "Dispositioned - logged to the audit trail."));
+    }
+    return c;
+  }
+
+  function startCountdowns() {
+    clearInterval(countdownTimer);
+    tickCountdowns();                       // paint immediately, then every second
+    countdownTimer = setInterval(tickCountdowns, 1000);
+  }
+
+  function tickCountdowns() {
+    {
+      if (!S.state) return;
+      document.querySelectorAll(".cd").forEach(node => {
+        const until = Number(node.dataset.until);
+        let left = until - S.state.clock_min;
+        if (left < -720) left += 1440;
+        const card = node.closest(".card");
+        if (left <= 0) {
+          node.textContent = "lapsed";
+          card.classList.add("expired"); card.classList.remove("urgent");
+          const id = card.dataset.id;
+          if (id && !S.decided.has(id)) {
+            S.expired.add(id);
+            // the moment has passed - the hold can no longer be applied
+            const act = card.querySelector(".rec-actions");
+            if (act && !act.dataset.lapsed) {
+              act.dataset.lapsed = "1";
+              act.querySelectorAll("button").forEach(b => {
+                if (b.textContent === "Accept" || b.textContent === "Override") {
+                  b.disabled = true;
+                }
+              });
+              const n = el("div", "hint", "Window passed - re-optimise for a current plan.");
+              n.style.margin = "6px 0 0"; card.appendChild(n);
+            }
+          }
+        } else {
+          node.textContent = "acts in " + Math.ceil(left) + " min";
+          card.classList.toggle("urgent", left <= 5);
+        }
+      });
+      updateBadge();
+    }
+  }
+
+  function updateBadge() {
+    const n = S.recs.filter(r => !S.decided.has(r.decision_id)
+      && !S.expired.has(r.decision_id)).length;
+    const b = $("recBadge");
+    b.textContent = n; b.style.display = n ? "" : "none";
+    // when the panel is shut the hamburger is the only place the count shows
+    const m = $("menuBadge");
+    m.textContent = n;
+    m.style.display = (n && document.getElementById("body")
+                       .classList.contains("collapsed")) ? "" : "none";
+  }
+
+  async function decide(r, accept) {
+    try {
+      const out = await api("/api/recommendations/decide", { method: "POST",
+        body: JSON.stringify({ decision_id: r.decision_id, accept }) });
+      S.decided.add(r.decision_id);
+      applyState(out.state);
+      logLine("sys", (accept ? "ACCEPTED " : "OVERRIDDEN ") + r.kind + " " +
+        r.train_number + " @ " + r.at_station);
+      renderRecs(); loadAudit();
+    } catch (e) { toast("Could not record decision: " + e.message); }
+  }
+
+  async function acceptAll() {
+    try {
+      const out = await api("/api/recommendations/accept_all", { method: "POST",
+        body: JSON.stringify({ run_id: S.recRun }) });
+      S.recs.forEach(r => S.decided.add(r.decision_id));
+      applyState(out.state);
+      logLine("sys", "Accepted full plan (" + out.accepted.length + " decisions)");
+      renderRecs(); loadAudit();
+    } catch (e) { toast("Could not accept plan: " + e.message); }
+  }
+
+  function explain(r) {
+    const plan = (S.lastOpt && S.lastOpt.plans || []).find(p => p.train_id === r.train_id);
+    let rows = "";
+    if (plan) rows = plan.events.map(e => `<tr><td class="mono">${esc(e.block_id)}</td>
+      <td class="n">${hhmm(e.entry_min)}</td><td class="n">${hhmm(e.exit_min)}</td></tr>`).join("");
+    modal("Why this recommendation?", `
+      <p>${esc(r.reason)}</p>
+      <table>
+        <tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Action</td><td>${esc(r.kind)}</td></tr>
+        <tr><td>Train</td><td>${esc(r.train_number)} - ${esc(r.train_name)}</td></tr>
+        <tr><td>Location</td><td>${esc(r.at_station)}</td></tr>
+        <tr><td>Window</td><td>${esc(r.from)} &rarr; ${esc(r.until)} (${r.minutes} min)</td></tr>
+        ${r.yields_to_number ? `<tr><td>Gives way to</td><td>${esc(r.yields_to_number)}</td></tr>` : ""}
+        <tr><td>Net effect</td><td>${num(r.delta_delay_min, 1)} train-minutes</td></tr>
+      </table>
+      ${rows ? `<h4 style="margin-top:14px">Planned path</h4>
+        <table><tr><th>Block</th><th style="text-align:right">Enter</th>
+        <th style="text-align:right">Clear</th></tr>${rows}</table>` : ""}
+      <div class="hint">The plan comes from a CP-SAT model of the whole section:
+      one train per running line per block, headway between followers, platform
+      capacity at each station, and booked departure times respected. Accepting
+      applies the hold to the live section; overriding leaves the train alone and
+      records your decision in the audit trail.</div>`);
+  }
+
+  /* ------------------------------------------------------------ trains - */
+  function renderTrains() {
+    const p = $("pane-trains"); p.innerHTML = "";
+    if (!S.state) { p.appendChild(el("div", "hint", "No section open.")); return; }
+    const t = S.state.trains;
+    p.appendChild(el("h4", null, `Trains in section (${t.length})`));
+    const f = el("input"); f.placeholder = "Filter by number, name or station";
+    f.style.width = "100%"; f.style.marginBottom = "8px";
+    f.value = S.trainFilter || "";           // survives the 1 Hz live refresh
+    f.oninput = () => { S.trainFilter = f.value; list(f.value.toLowerCase()); };
+    p.appendChild(f);
+    const box = el("div"); p.appendChild(box);
+    const keepScroll = p.dataset.scroll ? Number(p.dataset.scroll) : 0;
+    p.onscroll = () => { p.dataset.scroll = p.scrollTop; };
+
+    function list(q) {
+      box.innerHTML = "";
+      const order = { RUNNING: 0, HELD: 1, DWELLING: 2, SCHEDULED: 3, DONE: 4 };
+      t.filter(x => !q || (x.number + " " + x.name + " " + x.entry_station + " " +
+          x.exit_station).toLowerCase().includes(q))
+        .sort((a, b) => (order[a.status] - order[b.status]) || (b.priority - a.priority))
+        .slice(0, 250)
+        .forEach(x => {
+          const r = el("div", "trow");
+          r.innerHTML = `<span class="pill ${esc(x.status)}">${esc(x.status[0] + x.status.slice(1).toLowerCase())}</span>
+            <span><span class="num">${esc(x.number)}</span>
+              <div class="nm">${esc(x.name)} &middot; ${esc(x.entry_station)}&rarr;${esc(x.exit_station)} ${esc(x.direction)}</div></span>
+            <span class="dl ${x.delay_min > 5 ? "late" : "ok"}">${x.delay_min > 0 ? "+" : ""}${num(x.delay_min, 0)}'</span>`;
+          r.onclick = () => trainModal(x.id);
+          box.appendChild(r);
+        });
+    }
+    list((S.trainFilter || "").toLowerCase());
+    if (keepScroll) p.scrollTop = keepScroll;
+    if (document.activeElement !== f && S.trainFilterFocus) f.focus();
+  }
+
+  function trainModal(id) {
+    const t = (S.state.trains || []).find(x => x.id === id);
+    if (!t) return;
+    MapView.focus(t);
+    const plan = (S.lastOpt && S.lastOpt.plans || []).find(p => p.train_id === id);
+    modal(esc(t.number) + " &middot; " + esc(t.name), `
+      <table>
+        <tr><th>Field</th><th>Value</th></tr>
+        <tr><td>Class</td><td>${esc(t.class)} (priority ${t.priority})</td></tr>
+        <tr><td>Direction</td><td>${esc(t.direction)}</td></tr>
+        <tr><td>Status</td><td>${esc(t.status)}${t.hold_until ? " until " + esc(t.hold_until) : ""}</td></tr>
+        <tr><td>Runs</td><td>${esc(t.entry_station)} &rarr; ${esc(t.exit_station)}</td></tr>
+        <tr><td>Booked</td><td>${esc(t.scheduled_entry)} &rarr; ${esc(t.scheduled_exit)}</td></tr>
+        <tr><td>Entered</td><td>${esc(t.entry_actual || "-")}</td></tr>
+        <tr><td>Delay</td><td>${num(t.delay_min, 1)} min</td></tr>
+        <tr><td>Progress</td><td>leg ${t.leg + 1} of ${t.legs}${t.current_block ? " on " + esc(t.current_block) : ""}</td></tr>
+        <tr><td>Plan source</td><td>${esc(t.plan_source)}</td></tr>
+      </table>
+      <div style="margin-top:12px;display:flex;gap:6px">
+        <button class="bad" onclick="UI.holdTrain('${esc(t.id)}',10)">Hold 10 min</button>
+        <button class="bad" onclick="UI.holdTrain('${esc(t.id)}',30)">Hold 30 min</button>
+        <button class="ok" onclick="UI.releaseTrain('${esc(t.id)}')">Release</button>
+      </div>
+      ${plan ? `<h4 style="margin-top:14px">Optimised path</h4><table>
+        <tr><th>Block</th><th style="text-align:right">Enter</th><th style="text-align:right">Clear</th></tr>
+        ${plan.events.map(e => `<tr><td class="mono">${esc(e.block_id)}</td>
+          <td class="n">${hhmm(e.entry_min)}</td><td class="n">${hhmm(e.exit_min)}</td></tr>`).join("")}
+        </table>` : ""}`);
+  }
+
+  async function holdTrain(id, minutes) {
+    try {
+      const st = await api("/api/state/hold", { method: "POST",
+        body: JSON.stringify({ train: id, minutes, reason: "controller hold" }) });
+      applyState(st); closeModal(); logLine("sys", "Manual hold " + id + " " + minutes + " min");
+      loadAudit();
+    } catch (e) { toast(e.message); }
+  }
+  async function releaseTrain(id) {
+    try {
+      const st = await api("/api/state/release", { method: "POST",
+        body: JSON.stringify({ train: id }) });
+      applyState(st); closeModal(); logLine("sys", "Released " + id); loadAudit();
+    } catch (e) { toast(e.message); }
+  }
+
+  /* ------------------------------------------------------------ what-if - */
+  function renderWhatIf() {
+    const p = $("pane-whatif"); p.innerHTML = "";
+    if (!S.section) { p.appendChild(el("div", "hint", "Open a section first.")); return; }
+    const codes = S.section.station_codes;
+
+    p.appendChild(el("h4", null, "Insert a train (what-if)"));
+    const f = el("div", "frm");
+    f.innerHTML = `
+      <div><label>Number</label><input id="wfNum" value="W${Math.floor(1000 + Math.random() * 8999)}"></div>
+      <div><label>Class</label><select id="wfCls">
+        ${["FREIGHT", "EXPRESS", "SUPERFAST", "PASSENGER", "MEMU", "SPECIAL", "MAINTENANCE"]
+          .map(c => `<option>${c}</option>`).join("")}</select></div>
+      <div class="full"><label>Name</label><input id="wfName" value="Unscheduled special"></div>
+      <div><label>From</label><select id="wfFrom">${codes.map(c => `<option>${c}</option>`).join("")}</select></div>
+      <div><label>To</label><select id="wfTo">${codes.map((c, i) =>
+        `<option ${i === codes.length - 1 ? "selected" : ""}>${c}</option>`).join("")}</select></div>
+      <div><label>Entry time</label><input id="wfTime" value="${hhmm((S.state ? S.state.clock_min : 0) + 15)}"></div>
+      <div><label>Max speed (km/h)</label><input id="wfSpeed" value="75"></div>`;
+    p.appendChild(f);
+    const b1 = el("button", "primary", "Run what-if"); b1.style.width = "100%";
+    b1.onclick = runWhatIf; p.appendChild(b1);
+
+    p.appendChild(el("h4", null, "Disruption"));
+    const d = el("div", "frm");
+    d.innerHTML = `
+      <div><label>Type</label><select id="dsKind">
+        <option value="TSR">Temporary speed restriction</option>
+        <option value="BLOCK_CLOSURE">Block closure</option>
+        <option value="LATE_ENTRY">Late entry</option>
+        <option value="BREAKDOWN">Breakdown</option></select></div>
+      <div><label>Duration (min)</label><input id="dsDur" value="45"></div>
+      <div class="full"><label>Target (block id or train)</label>
+        <select id="dsTarget">${(S.section.blocks || []).map(b =>
+          `<option>${b.id}</option>`).join("")}</select></div>
+      <div><label>Value (km/h or min)</label><input id="dsVal" value="30"></div>
+      <div><label>Note</label><input id="dsNote" value="engineering work"></div>`;
+    p.appendChild(d);
+    const b2 = el("button", null, "Apply disruption to live section");
+    b2.style.width = "100%"; b2.onclick = addDisruption; p.appendChild(b2);
+
+    if (S.state && S.state.disruptions.length) {
+      p.appendChild(el("h4", null, "Active disruptions"));
+      S.state.disruptions.forEach(x => {
+        const c = el("div", "card");
+        c.innerHTML = `<div class="meta"><span>${esc(x.kind)}</span>
+          <span>${esc(x.target)}</span><span>${esc(x.start)}-${esc(x.end)}</span></div>
+          <div>${esc(x.note || "")} ${x.value ? "(" + x.value + ")" : ""}</div>`;
+        const b = el("button", null, "Clear"); b.style.marginTop = "6px";
+        b.onclick = async () => {
+          await api("/api/disruptions/" + x.id, { method: "DELETE" });
+          applyState(await api("/api/state")); renderWhatIf(); loadAudit();
+        };
+        c.appendChild(b); p.appendChild(c);
+      });
+    }
+    p.appendChild(el("h4", null, "Saved scenarios"));
+    const list = el("div", null, '<div class="hint">loading...</div>');
+    p.appendChild(list);
+    api("/api/scenarios?section_id=" + encodeURIComponent(S.section.id))
+      .then(r => {
+        list.innerHTML = r.scenarios.length ? "" : '<div class="hint">None yet.</div>';
+        r.scenarios.slice(0, 12).forEach(s => {
+          const c = el("div", "card");
+          c.innerHTML = `<b>${esc(s.name)}</b>
+            <div class="meta"><span>${esc(s.id)}</span>
+            <span>${s.applied ? "applied" : "not applied"}</span></div>`;
+          const b = el("button", "primary", "Apply to live section");
+          b.onclick = async () => {
+            const out = await api("/api/scenarios/" + s.id + "/apply", { method: "POST" });
+            applyState(out.state); logLine("sys", "Applied scenario " + s.name);
+            renderWhatIf(); loadAudit();
+          };
+          c.appendChild(b); list.appendChild(c);
+        });
+      }).catch(e => list.innerHTML = `<div class="err">${esc(e.message)}</div>`);
+  }
+
+  async function runWhatIf() {
+    const body = {
+      name: "Insert " + $("wfNum").value, section_id: S.section.id,
+      time_limit_s: 8, horizon_min: 240,
+      changes: [{ type: "ADD_TRAIN", number: $("wfNum").value, name: $("wfName").value,
+        class: $("wfCls").value, from: $("wfFrom").value, to: $("wfTo").value,
+        entry_time: $("wfTime").value, max_speed_kmph: Number($("wfSpeed").value) }]
+    };
+    modal("Running what-if...", '<div class="hint">Optimising both the live plan and the scenario. This takes a few seconds.</div>');
+    try {
+      const r = await api("/api/scenarios", { method: "POST", body: JSON.stringify(body) });
+      const c = r.comparison;
+      const row = (k, label, better) => c[k] ? `<tr><td>${label}</td>
+        <td class="n">${c[k].before}</td><td class="n">${c[k].after}</td>
+        <td class="n delta ${(better === "down" ? c[k].delta > 0 : c[k].delta < 0) ? "up" : c[k].delta === 0 ? "" : "dn"}">
+        ${c[k].delta > 0 ? "+" : ""}${c[k].delta}</td></tr>` : "";
+      modal("What-if: " + esc(r.name), `
+        <p>Inserting <b>${esc(body.changes[0].number)}</b>
+           (${esc(body.changes[0].class)}) ${esc(body.changes[0].from)} &rarr;
+           ${esc(body.changes[0].to)} at ${esc(body.changes[0].entry_time)}.</p>
+        <table>
+          <tr><th>KPI</th><th style="text-align:right">Live plan</th>
+              <th style="text-align:right">With this train</th><th style="text-align:right">&Delta;</th></tr>
+          ${row("avg_delay_min", "Average delay (min)", "down")}
+          ${row("max_delay_min", "Worst delay (min)", "down")}
+          ${row("on_time_pct", "On time (%)", "up")}
+          ${row("throughput", "Trains cleared", "up")}
+          ${row("total_travel_min", "Total time in section (min)", "down")}
+        </table>
+        <div class="hint">Scenario <span class="mono">${esc(r.scenario_id)}</span> saved.
+          Applying it inserts the train into the live section; the optimiser will
+          then plan around it.</div>
+        <button class="primary" onclick="UI.applyScenario('${esc(r.scenario_id)}')">Apply to live section</button>`);
+    } catch (e) { modal("What-if failed", `<div class="err">${esc(e.message)}</div>`); }
+  }
+
+  async function applyScenario(id) {
+    try {
+      const out = await api("/api/scenarios/" + id + "/apply", { method: "POST" });
+      applyState(out.state); closeModal();
+      logLine("sys", "Scenario applied to live section");
+      renderWhatIf(); loadAudit();
+    } catch (e) { toast(e.message); }
+  }
+
+  async function addDisruption() {
+    try {
+      const out = await api("/api/disruptions", { method: "POST", body: JSON.stringify({
+        section_id: S.section.id, kind: $("dsKind").value, target: $("dsTarget").value,
+        duration_min: Number($("dsDur").value), value: Number($("dsVal").value),
+        note: $("dsNote").value })});
+      applyState(out.state);
+      logLine("sys", "Disruption " + out.disruption.kind + " on " + out.disruption.target);
+      renderWhatIf(); loadAudit();
+    } catch (e) { toast(e.message); }
+  }
+
+  /* ---------------------------------------------------------------- kpi - */
+  function renderKpiPane() {
+    const p = $("pane-kpi"); p.innerHTML = "";
+    const k = S.kpis;
+    if (!k) { p.appendChild(el("div", "hint", "No section open.")); return; }
+    p.appendChild(el("h4", null, "Section performance"));
+    const rows = [
+      ["Section", k.section_id], ["Length", num(k.section_length_km, 1) + " km"],
+      ["Trains on register", k.trains_total], ["Active", k.trains_active],
+      ["Running", k.trains_running], ["Held", k.trains_held],
+      ["Cleared today", k.trains_cleared],
+      ["Average delay", num(k.avg_delay_min, 2) + " min"],
+      ["Worst delay", num(k.max_delay_min, 0) + " min"],
+      ["Punctuality (&le;5 min)", num(k.punctuality_pct, 1) + " %"],
+      ["Delayed trains", k.delayed_trains],
+      ["Throughput", num(k.throughput_per_hour, 1) + " trains/h"],
+      ["Line utilisation", num(k.line_utilisation_pct, 1) + " % (" + k.occupied_lines + "/" + k.total_lines + ")"],
+      ["Train-km run", num(k.train_km, 0)],
+      ["Blocks closed", k.blocks_closed], ["TSRs in force", k.tsr_active],
+    ];
+    const t = el("table", null, "<tr><th>Metric</th><th style='text-align:right'>Value</th></tr>" +
+      rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td></tr>`).join(""));
+    p.appendChild(t);
+    const b = el("button", null, "Snapshot KPIs to the record");
+    b.style.marginTop = "10px";
+    b.onclick = async () => { await api("/api/kpis?snapshot=true"); logLine("sys", "KPI snapshot stored"); };
+    p.appendChild(b);
+  }
+
+  /* -------------------------------------------------------------- audit - */
+  async function loadAudit() {
+    if (!S.section) return;
+    try {
+      const r = await api("/api/audit?limit=120&section_id=" + encodeURIComponent(S.section.id));
+      S.audit = r.entries; renderAudit();
+    } catch (e) { /* non fatal */ }
+  }
+
+  function renderAudit() {
+    const p = $("pane-audit"); p.innerHTML = "";
+    p.appendChild(el("h4", null, "Audit trail"));
+    if (!S.audit.length) { p.appendChild(el("div", "hint", "Nothing recorded yet.")); return; }
+    const t = el("table", null,
+      "<tr><th>Time</th><th>Actor</th><th>Action</th><th>Subject</th></tr>" +
+      S.audit.map(a => `<tr><td class="mono">${new Date(a.created_at * 1000)
+        .toLocaleTimeString()}</td><td>${esc(a.actor)}</td>
+        <td>${esc(a.action)}</td><td class="mono">${esc(a.subject || "")}</td></tr>`).join(""));
+    p.appendChild(t);
+  }
+
+  /* -------------------------------------------------------------- misc -- */
+  function modal(title, html) { $("mTitle").innerHTML = title; $("mBody").innerHTML = html;
+    $("modal").classList.add("on"); }
+  function closeModal() { $("modal").classList.remove("on"); }
+  function toast(msg) { logLine("sys", msg); }
+  function logLine(kind, text) {
+    const box = $("log");
+    const d = el("div");
+    d.innerHTML = `<span class="t">${S.state ? esc(S.state.clock) : "--:--"}</span>
+      <span class="${esc(kind)}">${esc(text)}</span>`;
+    box.appendChild(d);
+    while (box.children.length > 300) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  return { setStatus, renderClock, renderRealClock, istNowMin,
+           renderKpis, renderRecs, renderTrains, renderWhatIf,
+           renderKpiPane, renderAudit, loadAudit, modal, closeModal, logLine, toast,
+           trainModal, holdTrain, releaseTrain, applyScenario, updateBadge };
+})();
+const modal = UI.modal, toast = UI.toast, logLine = UI.logLine, loadAudit = UI.loadAudit;
+
+/* =========================================================== data flow === */
+let lastEventKey = "";
+
+function applyState(st) {
+  if (!st) return;
+  // a late push from a section we have already left must not resurrect it
+  if (!S.section || (st.section_id && st.section_id !== S.section.id)) return;
+  S.state = st;
+  UI.renderClock();
+  MapView.updateTrains(st.trains);
+  if ($("pane-trains").classList.contains("on")) UI.renderTrains();
+  (st.events || []).forEach(e => {
+    const key = e.t_min + e.kind + e.run;
+    if (key <= lastEventKey) return;
+    lastEventKey = key;
+    UI.logLine(e.kind, e.text);
+  });
+  $("playBtn").innerHTML = st.running ? "&#9208;" : "&#9654;";
+  const box = $("speedIn");
+  if (document.activeElement !== box && st.speedup != null) {
+    const v = String(Math.round(st.running ? st.speedup : 0));
+    if (box.value !== v) box.value = v;
+  }
+}
+
+async function refreshKpis() {
+  if (!S.section) return;
+  try { S.kpis = await api("/api/kpis?section_id=" + encodeURIComponent(S.section.id));
+        UI.renderKpis();
+        if ($("pane-kpi").classList.contains("on")) UI.renderKpiPane(); }
+  catch (e) { /* ignore */ }
+}
+
+/* ------------------------------------------------------------ websocket - */
+let ws = null, wsRetry = 0;
+
+function connectWs() {
+  try { ws = new WebSocket(WS_URL); } catch (e) { return startPolling(); }
+  ws.onopen = () => { wsRetry = 0; S.wsOk = true; stopPolling();
+    UI.setStatus("live", "websocket live");
+    if (S.section) ws.send(JSON.stringify({ cmd: "subscribe", section_id: S.section.id })); };
+  ws.onmessage = (ev) => {
+    S.lastMsg = Date.now();
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.type === "state" && m.data) applyState(m.data);
+    else if (m.type === "full" && m.data) applyState(m.data);
+    else if (m.type === "optimize" && m.data) ingestOptimisation(m.data);
+    else if (m.type === "geometry") applyGeometry(m.section_id, m.data);
+    else if (m.type === "decisions_expired") UI.updateBadge();
+    else if (m.type === "error") UI.toast("server: " + m.message);
+  };
+  ws.onclose = () => { S.wsOk = false; UI.setStatus("warn", "websocket lost - polling");
+    startPolling(); wsRetry++; setTimeout(connectWs, Math.min(15000, 1000 * wsRetry)); };
+  ws.onerror = () => { try { ws.close(); } catch (e) {} };
+}
+
+async function applyGeometry(sectionId, report) {
+  if (!S.section || sectionId !== S.section.id) return;
+  try {
+    const geo = await api("/api/sections/" + encodeURIComponent(sectionId) + "/geometry");
+    S.geometry = geo;
+    MapView.drawSection(geo, false);      // upgrade in place, keep the view
+    UI.logLine("sys", `Track geometry ready: ${report.source}, `
+      + `${report.osm_blocks || 0} of ${geo.blocks.length} blocks from OSM`
+      + (report.elapsed_s ? ` (${report.elapsed_s}s)` : ""));
+  } catch (e) { UI.toast("Could not load track geometry: " + e.message); }
+}
+
+function startPolling() {
+  if (S.pollTimer) return;
+  S.pollTimer = setInterval(async () => {
+    if (!S.section) return;
+    try {
+      if (S.geometry && S.geometry.report && S.geometry.report.status === "pending") {
+        const g = await api("/api/sections/" + encodeURIComponent(S.section.id)
+                            + "/geometry");
+        if (g.report && g.report.status === "ready") applyGeometry(S.section.id, g.report);
+      }
+      applyState(await api("/api/state?section_id=" + encodeURIComponent(S.section.id)));
+      UI.setStatus(S.wsOk ? "live" : "warn", S.wsOk ? "websocket live" : "REST polling");
+    } catch (e) { UI.setStatus("error", "backend unreachable"); }
+  }, 2000);
+}
+function stopPolling() { clearInterval(S.pollTimer); S.pollTimer = null; }
+
+/* ----------------------------------------------------------- optimise --- */
+function ingestOptimisation(r) {
+  S.lastOpt = r; S.recRun = r.run_id;
+  S.recs = r.decisions || []; S.decided = new Set(); S.expired = new Set();
+  UI.renderRecs(); UI.updateBadge(); refreshKpis(); loadAudit();
+  UI.logLine("sys", `Optimiser ${r.status}: ${S.recs.length} recommendations, ` +
+    `avg delay ${r.baseline_kpis.avg_delay_min} → ${r.kpis.avg_delay_min} min ` +
+    `(${r.solve_seconds}s)`);
+}
+
+async function optimise() {
+  if (!S.section) return;
+  const b = $("optBtn"); b.disabled = true; b.textContent = "Optimising...";
+  try {
+    // The backend plans from where the clock will be when the solve lands, so
+    // the section keeps running while we wait.
+    const r = await api("/api/optimize", { method: "POST", body: JSON.stringify({
+      section_id: S.section.id, horizon_min: 240, time_limit_s: 8 }) });
+    ingestOptimisation(r);
+  } catch (e) { UI.toast("Optimiser failed: " + e.message); }
+  finally { b.disabled = false; b.innerHTML = "&#9881; Optimise now"; }
+}
+
+/* ------------------------------------------------------------- section -- */
+function resetSection() {
+  // Everything that belongs to the section being left goes now, so nothing
+  // from it can survive into the next one.
+  S.section = null; S.geometry = null; S.state = null; S.kpis = null;
+  S.recs = []; S.recRun = null; S.lastOpt = null;
+  S.decided = new Set(); S.expired = new Set();
+  S.audit = []; S.trainFilter = ""; lastEventKey = "";
+  MapView.reset();
+  $("optBtn").disabled = true;
+  ["recs", "trains", "whatif", "kpi", "audit"].forEach(k => $("pane-" + k).innerHTML = "");
+  $("kpis").innerHTML = "";
+  UI.renderClock(); UI.updateBadge();
+}
+
+async function openSection(from, to) {
+  UI.setStatus("warn", "building section...");
+  UI.logLine("sys", `Building ${from} → ${to} from the nationwide timetable...`);
+  $("buildBtn").disabled = true;
+  const leaving = S.section && S.section.id;
+  resetSection();
+  try {
+    const r = await api("/api/sections/open", { method: "POST", body: JSON.stringify({
+      from, to, geometry: true,
+      speedup: readSpeed() === null ? 60 : readSpeed() }) });
+    if (leaving && leaving !== r.section.id)
+      UI.logLine("sys", `Closed ${leaving}; its trains and recommendations are gone.`);
+    S.section = r.section;
+    const geo = await api("/api/sections/" + encodeURIComponent(r.section.id) + "/geometry");
+    S.geometry = geo;
+    MapView.drawSection(geo);
+    if (ws && ws.readyState === 1)
+      ws.send(JSON.stringify({ cmd: "subscribe", section_id: r.section.id }));
+    applyState(r.state);
+    $("optBtn").disabled = false;
+    UI.logLine("sys", `${r.section.id}: ${r.section.stations.length} stations, ` +
+      `${r.section.blocks.length} blocks (2 lines each), ` +
+      `${r.section.train_count} timetabled runs, ${r.section.length_km} km`);
+    if (r.geometry.status === "pending")
+      UI.logLine("sys", "Section is live now; fetching OSM track in the background.");
+    else
+      UI.logLine("sys", `Track geometry: ${r.geometry.source}, `
+        + `${r.geometry.osm_blocks || 0} of ${r.section.blocks.length} blocks from OSM`
+        + (r.geometry.cached ? " (cached)" : ""));
+    r.section.notes.forEach(n => UI.logLine("sys", n));
+    renderLegend();
+    UI.renderRecs(); UI.renderTrains(); UI.renderWhatIf(); loadAudit(); refreshKpis();
+    UI.setStatus(S.wsOk ? "live" : "warn", S.wsOk ? "websocket live" : "REST polling");
+  } catch (e) {
+    resetSection();
+    UI.setStatus("error", "section failed");
+    UI.modal("Could not build that section", `<div class="err">${esc(e.message)}</div>
+      <div class="hint">Pick two stations that are connected by at least one train
+      in the nationwide timetable. Use the suggestions in the boxes above.</div>`);
+  } finally { $("buildBtn").disabled = false; }
+}
+
+function setPanel(open) {
+  const body = $("body");
+  body.classList.toggle("collapsed", !open);
+  $("menuBtn").classList.toggle("closed", !open);
+  $("menuBtn").setAttribute("aria-expanded", String(open));
+  try { localStorage.setItem("panel", open ? "open" : "closed"); } catch (e) {}
+  UI.updateBadge();
+  // the map canvas changed width - let it re-measure after the transition
+  setTimeout(() => MapView.resize(), 220);
+}
+
+/* Simulation rate: free numeric entry, valid range 0-255 (an unsigned byte).
+   0 pauses, 1 is real time, 60 is a minute of section time per real second. */
+let speedTimer = null;
+
+function readSpeed() {
+  const raw = $("speedIn").value.trim();
+  const n = Math.round(Number(raw));
+  const ok = raw !== "" && Number.isFinite(n) && n >= 0 && n <= 255;
+  $("speedBox").classList.toggle("bad", !ok);
+  return ok ? n : null;
+}
+
+async function pushSpeed() {
+  const v = readSpeed();
+  if (v === null || !S.section) return;
+  applyState(await api("/api/sim", { method: "POST", body: JSON.stringify({
+    section_id: S.section.id, speedup: v, running: v > 0 }) }));
+  UI.logLine("sys", v === 0 ? "Simulation paused"
+    : v === 1 ? "Running at real time (1×)" : `Running at ${v}×`);
+}
+
+function setRightPanel(open) {
+  const body = $("body");
+  body.classList.toggle("rcollapsed", !open);
+  $("rightBtn").classList.toggle("closed", !open);
+  $("rightBtn").setAttribute("aria-expanded", String(open));
+  try { localStorage.setItem("rightpanel", open ? "open" : "closed"); } catch (e) {}
+  setTimeout(() => MapView.resize(), 220);
+}
+
+function renderLegend() {
+  $("legend").innerHTML = `
+    <div><i style="background:#4d7fa5"></i>track from OpenStreetMap</div>
+    <div><i style="background:#6b5a3a"></i>straight-line fallback</div>
+    <div><i style="background:#31d07f"></i>running</div>
+    <div><i style="background:#ffc247"></i>at station</div>
+    <div><i style="background:#c07cff"></i>held</div>`;
+}
+
+/* -------------------------------------------------------- autocomplete -- */
+function autocomplete(inputId, listId, onPick) {
+  const inp = $(inputId), box = $(listId);
+  let items = [], sel = -1, timer = null, chosen = null;
+
+  const close = () => { box.classList.remove("show"); sel = -1; };
+  const render = () => {
+    box.innerHTML = "";
+    items.forEach((s, i) => {
+      const d = el("div", i === sel ? "sel" : "",
+        `<b>${esc(s.code)}</b> ${esc(s.name)} <span>&middot; ${s.trains} trains${s.state ? " &middot; " + esc(s.state) : ""}</span>`);
+      d.onmousedown = (e) => { e.preventDefault(); pick(s); };
+      box.appendChild(d);
+    });
+    box.classList.toggle("show", items.length > 0);
+  };
+  const pick = (s) => { chosen = s; inp.value = s.code + " - " + s.name;
+    inp.dataset.code = s.code; close(); if (onPick) onPick(s); };
+
+  inp.addEventListener("input", () => {
+    inp.dataset.code = "";       // editing invalidates the previous selection
+    chosen = null;
+    clearTimeout(timer);
+    const q = inp.value.trim();
+    if (q.length < 1) { close(); return; }
+    timer = setTimeout(async () => {
+      try {
+        const r = await api("/api/stations/search?geo_only=true&limit=9&q=" + encodeURIComponent(q));
+        items = r.results; sel = -1; render();
+      } catch (e) { close(); }
+    }, 180);
+  });
+  inp.addEventListener("keydown", (e) => {
+    if (!box.classList.contains("show")) return;
+    if (e.key === "ArrowDown") { sel = Math.min(sel + 1, items.length - 1); render(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+    else if (e.key === "Enter") { if (sel >= 0) { pick(items[sel]); e.preventDefault(); } }
+    else if (e.key === "Escape") close();
+  });
+  inp.addEventListener("blur", () => setTimeout(close, 150));
+  return { code: () => inp.dataset.code || inp.value.trim().split(/[\s-]/)[0].toUpperCase(),
+           set: (s) => pick(s) };
+}
+
+/* ------------------------------------------------------------- theme --- */
+function applyTheme(dark) {
+  document.body.classList.toggle("dark-theme", dark);
+  $("themeBtn").textContent = dark ? "Light theme" : "Dark theme";
+  $("themeBtn").title = dark ? "Switch to the light theme" : "Switch to the dark theme";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+}
+
+/* ------------------------------------------------------------- startup -- */
+let fromAc, toAc;
+
+async function boot() {
+  MapView.init();
+  renderLegend();
+  UI.setStatus("warn", "loading nationwide data...");
+  fromAc = autocomplete("fromIn", "fromAc");
+  toAc = autocomplete("toIn", "toAc");
+
+  $("buildBtn").onclick = () => {
+    const a = fromAc.code(), b = toAc.code();
+    if (!a || !b) return UI.toast("Pick both a from and a to station.");
+    if (a === b) return UI.toast("From and to must differ.");
+    openSection(a, b);
+  };
+  $("swapBtn").onclick = () => {
+    const a = $("fromIn").value, ac = $("fromIn").dataset.code;
+    $("fromIn").value = $("toIn").value; $("fromIn").dataset.code = $("toIn").dataset.code;
+    $("toIn").value = a; $("toIn").dataset.code = ac;
+  };
+  // open it when it is currently collapsed, and vice versa
+  $("menuBtn").onclick = () => setPanel($("body").classList.contains("collapsed"));
+  setPanel(localStorage.getItem("panel") !== "closed");
+  $("rightBtn").onclick = () =>
+    setRightPanel($("body").classList.contains("rcollapsed"));
+  setRightPanel(localStorage.getItem("rightpanel") !== "closed");
+  $("optBtn").onclick = optimise;
+  applyTheme(localStorage.getItem("theme") === "dark");
+  $("themeBtn").onclick = () => applyTheme(!document.body.classList.contains("dark-theme"));
+  $("basemapSel").onchange = () => MapView.setBasemap($("basemapSel").value);
+  $("fitBtn").onclick = () => MapView.fit();
+  $("labelBtn").onclick = () => { S.labels = !S.labels;
+    $("labelBtn").textContent = "Labels: " + (S.labels ? "on" : "off");
+    if (S.state) MapView.updateTrains(S.state.trains); };
+  $("playBtn").onclick = async () => {
+    if (!S.section) return UI.toast("Open a section first.");
+    const run = !(S.state && S.state.running);
+    // pressing play with the speed at zero would do nothing - give it 1x
+    if (run && readSpeed() === 0) { $("speedIn").value = "1"; readSpeed(); }
+    applyState(await api("/api/sim", { method: "POST", body: JSON.stringify({
+      section_id: S.section.id, running: run,
+      speedup: readSpeed() === null ? 60 : readSpeed() }) }));
+  };
+  $("speedIn").oninput = () => {
+    readSpeed();
+    clearTimeout(speedTimer);
+    speedTimer = setTimeout(pushSpeed, 450);     // settle before committing
+  };
+  $("speedIn").onchange = () => { clearTimeout(speedTimer); pushSpeed(); };
+  $("speedIn").onblur = () => {
+    // snap an out-of-range or empty entry back to something valid
+    if (readSpeed() === null) {
+      const n = Math.round(Number($("speedIn").value));
+      $("speedIn").value = String(Number.isFinite(n)
+        ? Math.max(0, Math.min(255, n)) : 60);
+      readSpeed(); pushSpeed();
+    }
+  };
+  $("syncBtn").onclick = async () => {
+    if (!S.section) return UI.toast("Open a section first.");
+    const now = UI.istNowMin();
+    applyState(await api("/api/sim", { method: "POST", body: JSON.stringify({
+      section_id: S.section.id, clock_min: now }) }));
+    UI.logLine("sys", "Section clock set to the real time (" + hhmm(now) + " IST)");
+  };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("on"));
+    document.querySelectorAll(".pane").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); $("pane-" + b.dataset.pane).classList.add("on");
+    ({ trains: UI.renderTrains, whatif: UI.renderWhatIf, kpi: UI.renderKpiPane,
+       audit: UI.renderAudit, recs: UI.renderRecs })[b.dataset.pane]();
+  });
+  $("modal").onclick = (e) => { if (e.target.id === "modal") UI.closeModal(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") UI.closeModal(); });
+
+  // wait for the catalog, then open a section derived from the data itself
+  let health = null;
+  for (let i = 0; i < 90; i++) {
+    try { health = await api("/api/health"); if (health.status === "ok") break; }
+    catch (e) { UI.setStatus("error", "waiting for backend..."); }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  if (!health || health.status !== "ok") {
+    UI.setStatus("error", "backend unavailable");
+    UI.modal("Backend not ready", '<div class="err">The API did not come up. Start it with <span class="mono">python -m backend.main</span>.</div>');
+    return;
+  }
+  UI.logLine("sys", `DataMeet catalog: ${health.catalog.stations} stations, ` +
+    `${health.catalog.trains} trains, ${health.catalog.edges} track links`);
+  connectWs();
+  startPolling();
+
+  // No section is opened on load and none is preselected. The controller
+  // chooses one; the shortcuts below are ranked from the nationwide timetable
+  // at request time, never from a list written into the app.
+  UI.setStatus(S.wsOk ? "live" : "warn", "no section open - choose one");
+  await renderStartPanel();
+
+  const params = new URLSearchParams(location.search);
+  const from = params.get("from"), to = params.get("to");
+  if (from && to) {                    // explicit deep link only
+    await preselect(from, to);
+    await openSection(from, to);
+  }
+  setInterval(refreshKpis, 5000);
+  UI.renderRealClock();
+  setInterval(UI.renderRealClock, 1000);
+}
+
+async function preselect(from, to) {
+  try {
+    const [a, b] = await Promise.all([
+      api("/api/stations/" + encodeURIComponent(from)),
+      api("/api/stations/" + encodeURIComponent(to))]);
+    fromAc.set(a); toAc.set(b);
+  } catch (e) {
+    $("fromIn").value = from; $("fromIn").dataset.code = from;
+    $("toIn").value = to; $("toIn").dataset.code = to;
+  }
+}
+
+async function renderStartPanel() {
+  const p = $("pane-recs");
+  p.innerHTML = "";
+  p.appendChild(el("h4", null, "No section open"));
+  p.appendChild(el("div", "hint",
+    "Pick a <b>from</b> and a <b>to</b> station at the top and press "
+    + "<b>Build section</b>. The corridor, its blocks, its track geometry and "
+    + "every train that runs over any part of it are constructed on demand."));
+  p.appendChild(el("h4", null, "Busiest corridors in the timetable"));
+  const box = el("div", null, '<div class="hint">ranking the network...</div>');
+  p.appendChild(box);
+  try {
+    const r = await api("/api/sections/suggest?limit=6");
+    S.suggestions = r.suggestions;
+    box.innerHTML = r.suggestions.length ? ""
+      : '<div class="hint">No corridor could be ranked from the dataset.</div>';
+    r.suggestions.forEach(sg => {
+      const c = el("div", "card");
+      c.innerHTML = `<b class="mono">${esc(sg.from)} &rarr; ${esc(sg.to)}</b>
+        <div class="nm" style="color:var(--ink-dim)">${esc(sg.from_name)} &rarr; ${esc(sg.to_name)}</div>
+        <div class="meta"><span>${sg.stations} stations</span>
+          <span>${sg.length_km} km</span><span>${sg.trains} trains</span></div>`;
+      const b = el("button", "primary", "Build this section");
+      b.style.width = "100%";
+      b.onclick = async () => { await preselect(sg.from, sg.to);
+                                await openSection(sg.from, sg.to); };
+      c.appendChild(b); box.appendChild(c);
+    });
+  } catch (e) {
+    box.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  }
+}
+
+
+/* ============================ interface theme ============================ */
+(function initInterfaceTheme(){
+  const key = "section-control-theme";
+  const btn = document.getElementById("themeBtn");
+  if (!btn) return;
+  let theme = "light";
+  try { theme = localStorage.getItem(key) || "light"; } catch(e) {}
+  const apply = () => {
+    document.body.dataset.theme = theme;
+    btn.textContent = theme === "dark" ? "☀ Light" : "☾ Dark";
+    btn.title = theme === "dark" ? "Switch to light interface" : "Switch to dark interface";
+  };
+  apply();
+  btn.addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    try { localStorage.setItem(key, theme); } catch(e) {}
+    apply();
+  });
+})();
+
+window.UI = UI; window.MapView = MapView; window.S = S;
+document.addEventListener("DOMContentLoaded", boot);
+</script>
+</body>
+</html>
+<style>
+/* Move legend box to the right-hand side only */
+#mapwrap > .legend{
+  left:auto !important;
+  right:10px !important;
+  bottom:10px !important;
+}
+</style>
+
+<style>
+/* Remove number-input up/down spinner controls */
+#speedIn::-webkit-outer-spin-button,
+#speedIn::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+#speedIn {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+</style>
